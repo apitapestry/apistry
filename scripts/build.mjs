@@ -14,7 +14,7 @@ await build({
   outdir: 'dist',
   platform: 'node',
   format: 'esm',
-  target: 'node18',
+  target: 'node26',
   minify: false,
   treeShaking: true,
   loader: {
@@ -27,7 +27,7 @@ await build({
   outfile: 'dist/index.js',
   platform: 'node',
   format: 'esm',
-  target: 'node18',
+  target: 'node26',
   bundle: true,
   packages: 'external',
   minify: false,

@@ -4,6 +4,8 @@ APIstry - build and start APIs directly from an OpenAPI specification.
 
 ## Quick start
 
+APIstry requires Node.js 26 or later. Local development and CI use the version pinned in `.nvmrc`.
+
 Install globally:
 
 ```sh
