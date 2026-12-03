@@ -12,6 +12,13 @@ export default async function runEtl(options) {
     const log = getCliLogger(options.logLevel || 'info');
     const config = getConfig(options);
 
+    if (config.stage === 'normalize' && config.dryRun) {
+        throw new ConfigurationError(
+            { stageName: config.stage },
+            { message: '--dry-run is only supported for the extract and load stages' }
+        );
+    }
+
     cliLogConfig('etl', config);
 
     const configYml = yaml.load(fs.readFileSync(config.raw, 'utf8'));
@@ -22,7 +29,7 @@ export default async function runEtl(options) {
                 await extract(configYml.extract, config.dryRun, log);
                 break;
             case 'normalize':
-                await normalize(configYml.normalize, config.dryRun, log);
+                await normalize(configYml.normalize, log);
                 break;
             case 'load':
                 await load(config, configYml.load, config.dryRun, log);
@@ -68,7 +75,17 @@ export default async function runEtl(options) {
                 await extract(stageCfg, config.dryRun, log);
                 break;
             case 'normalize':
-                await normalize(stageCfg, config.dryRun, log);
+                if (config.dryRun) {
+                    log.info(
+                        {
+                            event: 'etl_stage_skipped',
+                            params: { stageName, reason: 'dry_run' }
+                        },
+                        'etl_stage_skipped'
+                    );
+                    break;
+                }
+                await normalize(stageCfg, log);
                 break;
             case 'load':
                 await load(config, stageCfg, config.dryRun, log);

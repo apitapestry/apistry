@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { spawn } from 'child_process';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const CLI_PATH = join(__dirname, '..', '..', 'src', 'apistry.js');
@@ -207,6 +209,48 @@ describe('APIstry CLI', () => {
             });
             expect(typeof serverStarted.ts).toBe('string');
             expect(licenseVerified).toBeUndefined();
+        });
+    });
+
+    describe('etl command', () => {
+        it('only writes normalized output during an actual run', async () => {
+            const workDir = await mkdtemp(join(tmpdir(), 'apistry-normalize-'));
+            try {
+                const configFile = join(workDir, 'etl.json');
+                const outputFile = join(workDir, 'swapi-people-v1.json');
+                await writeFile(configFile, JSON.stringify({
+                    normalize: {
+                        contractDirectory: 'docs-site/static/contracts',
+                        sourceDirectory: 'data/swapi/extract',
+                        outputDirectory: workDir,
+                        'filename-strategy': '{collection}.json',
+                        actions: [{
+                            contract: 'swapi.v1.yaml',
+                            collection: 'swapi-people-v1',
+                            schema: 'SwapiPersonV1'
+                        }]
+                    }
+                }));
+
+                const args = ['etl', '--config', configFile];
+                const rejected = await runCLI([...args, '--stage', 'normalize', '--dry-run'], '', 5000, {}, true);
+                expect(rejected.exitCode).toBe(1);
+                expect(rejected.stdout + rejected.stderr).toContain('--dry-run is only supported for the extract and load stages');
+                await expect(readFile(outputFile)).rejects.toMatchObject({ code: 'ENOENT' });
+
+                const preview = await runCLI([...args, '--dry-run'], '', 5000, {}, true);
+                expect(preview.exitCode).toBe(0);
+                expect(getJsonLogByEvent(preview.stdout, 'etl_stage_skipped')?.params).toEqual({
+                    stageName: 'normalize', reason: 'dry_run'
+                });
+                await expect(readFile(outputFile)).rejects.toMatchObject({ code: 'ENOENT' });
+
+                const run = await runCLI([...args, '--stage', 'normalize'], '', 5000, {}, true);
+                expect(run.exitCode).toBe(0);
+                expect(JSON.parse(await readFile(outputFile, 'utf8')).length).toBeGreaterThan(0);
+            } finally {
+                await rm(workDir, { recursive: true, force: true });
+            }
         });
     });
 

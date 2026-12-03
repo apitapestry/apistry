@@ -4,9 +4,7 @@ import SwaggerParser from '@apidevtools/swagger-parser';
 import { ConfigurationError } from '../../utils/errors.js';
 import { normalize } from '../../utils/normalize.js';
 
-export default async function etlNormalize(normalizeConfig, options = {}, log) {
-    const dryRun = options.dryRun === true;
-
+export default async function etlNormalize(normalizeConfig, log) {
     if (!normalizeConfig) {
         throw new ConfigurationError('normalize_config_missing', {});
     }
@@ -17,9 +15,7 @@ export default async function etlNormalize(normalizeConfig, options = {}, log) {
     const filenameStrategy = normalizeConfig['filename-strategy'];
     const actions = normalizeConfig.actions || [];
 
-    if (!dryRun) {
-        await fs.mkdir(outputDirectory, { recursive: true });
-    }
+    await fs.mkdir(outputDirectory, { recursive: true });
 
     for (const action of actions) {
         if (!action.contract) {
@@ -72,17 +68,6 @@ export default async function etlNormalize(normalizeConfig, options = {}, log) {
         const normalized = raw.map(item =>
             normalize(item, schema, true)
         );
-
-        if (dryRun) {
-            log.info(
-                {
-                    event: 'normalize_dryrun',
-                    params: { collection: action.collection, outputFile, recordCount: normalized.length }
-                },
-                'normalize_dryrun'
-            );
-            continue;
-        }
 
         await fs.writeFile(
             outputFile,

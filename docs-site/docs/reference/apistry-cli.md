@@ -95,7 +95,7 @@ Options:
 
 - `-c, --config <string>`: ETL config YAML file
 - `-s, --stage <string>`: run only `extract`, `normalize`, or `load`
-- `--dry-run`: validate and show planned work without executing
+- `--dry-run` previews extract and load. A full pipeline preview skips normalization. Running `--stage normalize` with `--dry-run` returns an error.
 
 ---
 

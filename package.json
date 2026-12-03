@@ -61,11 +61,6 @@
     "postal-codes-js": "^2.5.2",
     "uuid": "^14.0.3"
   },
-  "overrides": {
-    "sockjs": {
-      "uuid": "^11.1.0"
-    }
-  },
   "devDependencies": {
     "@vitest/ui": "^5.1.2",
     "adm-zip": "^0.6.1",

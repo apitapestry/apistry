@@ -70,7 +70,7 @@ program
     .description('Contract-driven extract, normalize, and load pipelines')
     .requiredOption('-c, --config <string>', 'ETL config YAML file')
     .option('-s, --stage <string>', 'Run a single stage (extract | normalize | load)')
-    .option('--dry-run', 'Validate config and show what would run without executing')
+    .option('--dry-run', 'Preview extract and load stages, skipping normalization')
     .action(wrapCommand(runEtlCmd));
 
 program.parse(process.argv);
