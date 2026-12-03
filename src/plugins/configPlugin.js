@@ -1,3 +1,4 @@
+import { LogController } from 'fastify';
 import pino from 'pino';
 
 export const ajvOptions = {
@@ -16,9 +17,9 @@ export function getFastifyConfig(logLevel) {
     return {
         logger: getLoggerConfig({ logLevel, logMode: 'server' }),
         trustProxy: true,
-        // Fastify's built-in request logging ("incoming request" / "request completed")
-        // We want it in info+ and debug/trace.
-        disableRequestLogging: !isInfoOrMoreVerbose,
+        logController: new LogController({
+            disableRequestLogging: !isInfoOrMoreVerbose
+        }),
         requestTimeout: 25000,
         connectionTimeout: 20000,
         keepAliveTimeout: 1000,
