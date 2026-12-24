@@ -43,6 +43,15 @@ export async function errorsPlugin(app) {
                 err
             );
 
+            const badRequest = req.routeOptions?.schema?.response?.[400]?.content?.['application/json']?.schema;
+            if (badRequest?.type === 'array' && badRequest.items?.properties?.message) {
+                return reply.code(400).send(err.validation.map(issue => ({
+                    objectName: err.validationContext,
+                    property: issue.instancePath?.slice(1) || issue.params?.missingProperty,
+                    message: issue.message
+                })));
+            }
+
             return reply.code(400).send({
                 statusCode: 400,
                 error: 'Bad Request',

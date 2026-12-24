@@ -19,9 +19,9 @@ paths:
       operationId: getBooks
 
       parameters:
-        - $ref: '../global/global.models.yaml#/components/parameters/LimitQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OffsetQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OrderQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/LimitQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OffsetQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OrderQueryOptional'
 
       responses:
         '200':
@@ -32,7 +32,7 @@ paths:
                 type: object
                 properties:
                   contentRange:
-                    $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
                   results:
                     type: array
                     items:
@@ -59,7 +59,7 @@ paths:
                 $ref: '#/components/schemas/MagicBook'
 
         '404':
-          $ref: '../global/global.models.yaml#/components/responses/NotFound'
+          $ref: './global/global.models.yaml#/components/responses/NotFound'
 
   /chapters:
     get:
@@ -71,9 +71,9 @@ paths:
       operationId: getChapters
 
       parameters:
-        - $ref: '../global/global.models.yaml#/components/parameters/LimitQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OffsetQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OrderQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/LimitQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OffsetQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OrderQueryOptional'
 
       responses:
         '200':
@@ -84,7 +84,7 @@ paths:
                 type: object
                 properties:
                   contentRange:
-                    $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
                   results:
                     type: array
                     items:
@@ -110,7 +110,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Chapter'
         '404':
-          $ref: '../global/global.models.yaml#/components/responses/NotFound'
+          $ref: './global/global.models.yaml#/components/responses/NotFound'
 
   /characters:
     get:
@@ -122,9 +122,9 @@ paths:
       operationId: getCharacters
 
       parameters:
-        - $ref: '../global/global.models.yaml#/components/parameters/LimitQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OffsetQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OrderQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/LimitQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OffsetQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OrderQueryOptional'
 
       responses:
         '200':
@@ -135,7 +135,7 @@ paths:
                 type: object
                 properties:
                   contentRange:
-                    $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
                   results:
                     type: array
                     items:
@@ -161,7 +161,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Character'
         '404':
-          $ref: '../global/global.models.yaml#/components/responses/NotFound'
+          $ref: './global/global.models.yaml#/components/responses/NotFound'
 
   /movies:
     get:
@@ -173,9 +173,9 @@ paths:
       operationId: getMovies
 
       parameters:
-        - $ref: '../global/global.models.yaml#/components/parameters/LimitQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OffsetQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OrderQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/LimitQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OffsetQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OrderQueryOptional'
 
       responses:
         '200':
@@ -186,7 +186,7 @@ paths:
                 type: object
                 properties:
                   contentRange:
-                    $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
                   results:
                     type: array
                     items:
@@ -213,7 +213,7 @@ paths:
                 $ref: '#/components/schemas/Movie'
 
         '404':
-          $ref: '../global/global.models.yaml#/components/responses/NotFound'
+          $ref: './global/global.models.yaml#/components/responses/NotFound'
 
   /potions:
     get:
@@ -225,9 +225,9 @@ paths:
       operationId: getPotions
 
       parameters:
-        - $ref: '../global/global.models.yaml#/components/parameters/LimitQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OffsetQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OrderQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/LimitQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OffsetQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OrderQueryOptional'
 
       responses:
         '200':
@@ -238,7 +238,7 @@ paths:
                 type: object
                 properties:
                   contentRange:
-                    $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
                   results:
                     type: array
                     items:
@@ -265,7 +265,7 @@ paths:
                 $ref: '#/components/schemas/Potion'
 
         '404':
-          $ref: '../global/global.models.yaml#/components/responses/NotFound'
+          $ref: './global/global.models.yaml#/components/responses/NotFound'
 
   /spells:
     get:
@@ -277,9 +277,9 @@ paths:
       operationId: getSpells
 
       parameters:
-        - $ref: '../global/global.models.yaml#/components/parameters/LimitQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OffsetQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OrderQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/LimitQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OffsetQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OrderQueryOptional'
 
       responses:
         '200':
@@ -290,7 +290,7 @@ paths:
                 type: object
                 properties:
                   contentRange:
-                    $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
                   results:
                     type: array
                     items:
@@ -317,7 +317,7 @@ paths:
                 $ref: '#/components/schemas/Spell'
 
         '404':
-          $ref: '../global/global.models.yaml#/components/responses/NotFound'
+          $ref: './global/global.models.yaml#/components/responses/NotFound'
 
 components:
   parameters:

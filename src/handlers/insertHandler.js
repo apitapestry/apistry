@@ -1,4 +1,5 @@
 import getAdapter from "../db/index.js";
+import { isImageUpload } from './imageHandler.js';
 import { NotFoundError, UnprocessableEntityErrorBuilder } from "../utils/errors.js";
 import { stripReadOnly } from "../utils/stripReadOnly.js";
 import { applyServerUpdates } from "../utils/applyServerUpdates.js";
@@ -44,6 +45,14 @@ export default async function insertHandler(req, res) {
         scope: "parent",
         data: body
     });
+
+    if (isImageUpload(req)) {
+        if (!req.imageContentType) {
+            return res.code(415).send({ message: 'Expected a multipart image upload' });
+        }
+        mutatedData.contentType = req.imageContentType;
+        mutatedData.src = `${req.routeOptions.url}/${mutatedData.imageId}`;
+    }
 
     // ----- Persist -----
     const resp = await db.dbInsert(collection, mutatedData);

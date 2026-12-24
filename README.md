@@ -23,6 +23,21 @@ node dist/apistry.js start --config ./config.yml
 
 See `src/apistry.js` for available CLI options.
 
+## Lambda release ZIP
+
+Pushing a tag such as `release-1.6.0` runs the GitHub Actions release workflow. The tag sets the npm package version and the GitHub Release asset names. CI builds and tests the npm package, then uses `scripts/package-lambda.mjs` to package the same build output in the AWS Node.js 26 build environment on Linux x86_64. CI verifies that `index.handler` loads from the extracted ZIP and serves a health request before publishing.
+
+Download `apistry-<version>.zip` and `apistry-<version>.zip.sha256` from the corresponding GitHub Release. For example, on Linux:
+
+```sh
+version=1.6.0
+gh release download "release-$version" --repo apitapestry/apistry \
+  --pattern "apistry-$version.zip" --pattern "apistry-$version.zip.sha256"
+sha256sum --check "apistry-$version.zip.sha256"
+```
+
+The ZIP includes the built application, default configuration, demo API contracts, and locked production dependencies. The separate `apistry-infra` repository retrieves the verified ZIP, uploads it to S3, and deploys it through CloudFormation. Supply environment-specific configuration and credentials at deployment time.
+
 ## Docker Desktop
 
 Build the local Docker image:

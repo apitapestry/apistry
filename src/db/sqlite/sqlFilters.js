@@ -117,6 +117,12 @@ function buildExpression(filter, params) {
             continue;
         }
 
+        if (value?.$elemMatch?.$eq !== undefined) {
+            const path = nextParam(params, '$.' + key);
+            const item = nextParam(params, value.$elemMatch.$eq);
+            parts.push(`EXISTS (SELECT 1 FROM json_each(body, ${path}) WHERE value = ${item})`);
+            continue;
+        }
         const col = buildJsonTextAccessor(key, params);
         const cond = buildFieldCondition(col, value, params);
         if (cond) {
@@ -217,9 +223,8 @@ function buildRegexCondition(col, pattern, params) {
     if (isAnchoredStart) source = source.slice(1);
     if (isAnchoredEnd) source = source.slice(0, -1);
 
-    let likePattern = source
-        .replace(/\.\*/g, "%")
-        .replace(/\./g, "_");
+    let likePattern = source.replace(/\\(.)|\.\*|\./g, (match, literal) =>
+        literal ?? (match === ".*" ? "%" : "_"));
 
     if (!isAnchoredStart) likePattern = `%${likePattern}`;
     if (!isAnchoredEnd) likePattern = `${likePattern}%`;

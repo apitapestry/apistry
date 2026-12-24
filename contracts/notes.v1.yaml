@@ -44,9 +44,9 @@ paths:
       parameters:
         - $ref: '#/components/parameters/NoteTypeQueryOptional'
         - $ref: '#/components/parameters/NoteIdsQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/LimitQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OffsetQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OrderQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/LimitQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OffsetQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OrderQueryOptional'
 
       responses:
         '200':
@@ -54,7 +54,7 @@ paths:
             The response also includes a Content-Range header in the format 'items start-end/total', which provides the total record count.
           headers:
             Content-Range:
-              $ref: '../global/global.models.yaml#/components/headers/Content-Range'
+              $ref: './global/global.models.yaml#/components/headers/Content-Range'
           content:
             application/json:
               schema:
@@ -62,7 +62,7 @@ paths:
                 readOnly: true
                 properties:
                   contentRange:
-                    $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
                   results:
                     description: The list of resources
                     type: array
@@ -96,7 +96,7 @@ paths:
           description: Notes created successfully in bulk
           headers:
             Content-Range:
-              $ref: '../global/global.models.yaml#/components/headers/Content-Range'
+              $ref: './global/global.models.yaml#/components/headers/Content-Range'
           content:
             application/json:
               schema:
@@ -104,7 +104,7 @@ paths:
                 readOnly: true
                 properties:
                   contentRange:
-                    $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
                   results:
                     description: The list of resources
                     type: array
@@ -140,7 +140,7 @@ paths:
           description: Updated successfully
           headers:
             Content-Range:
-              $ref: '../global/global.models.yaml#/components/headers/Content-Range'
+              $ref: './global/global.models.yaml#/components/headers/Content-Range'
           content:
             application/json:
               schema:
@@ -148,7 +148,7 @@ paths:
                 readOnly: true
                 properties:
                   contentRange:
-                    $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
                   results:
                     description: The list of resources
                     type: array
@@ -179,7 +179,7 @@ paths:
             The response also includes a Content-Range header in the format 'items start-end/total', which provides the total record count.
           headers:
             Content-Range:
-              $ref: '../global/global.models.yaml#/components/headers/Content-Range'
+              $ref: './global/global.models.yaml#/components/headers/Content-Range'
           content:
             application/json:
               schema:
@@ -187,7 +187,7 @@ paths:
                 readOnly: true
                 properties:
                   contentRange:
-                    $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
                   results:
                     description: The list of resources
                     type: array
@@ -218,7 +218,7 @@ paths:
 #          description: Action performed successfully
 #          headers:
 #            Content-Range:
-#              $ref: '../global/global.models.yaml#/components/headers/Content-Range'
+#              $ref: './global/global.models.yaml#/components/headers/Content-Range'
 #          content:
 #            application/json:
 #              schema:
@@ -226,7 +226,7 @@ paths:
 #                readOnly: true
 #                properties:
 #                  contentRange:
-#                    $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+#                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
 #                  results:
 #                    description: The list of resources
 #                    type: array

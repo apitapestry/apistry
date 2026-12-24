@@ -1,4 +1,5 @@
 import glue from 'fastify-openapi-glue';
+import { parseImageUpload } from '../handlers/imageHandler.js';
 
 import {
     getHealth,
@@ -48,6 +49,9 @@ export async function controllersPlugin(app, options) {
     const orchestrationHandler = createOrchestrationHandler({
         registry: app.orchestrationActions
     });
+
+    app.decorateRequest('imageContentType', null);
+    app.addContentTypeParser('multipart/form-data', { parseAs: 'buffer' }, parseImageUpload);
 
     await app.register(glue, {
         specification: openapiSpec,

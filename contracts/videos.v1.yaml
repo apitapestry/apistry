@@ -43,23 +43,23 @@ paths:
 
       parameters:
         - $ref: '#/components/parameters/VideoIdsQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/LimitQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OffsetQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OrderQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/LimitQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OffsetQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OrderQueryOptional'
 
       responses:
         '200':
           description: A list of videos
           headers:
             Content-Range:
-              $ref: '../global/global.models.yaml#/components/headers/Content-Range'
+              $ref: './global/global.models.yaml#/components/headers/Content-Range'
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   contentRange:
-                    $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
                   results:
                     description: The list of videos
                     type: array
@@ -93,7 +93,7 @@ paths:
           description: Videos created successfully in bulk
           headers:
             Content-Range:
-              $ref: '../global/global.models.yaml#/components/headers/Content-Range'
+              $ref: './global/global.models.yaml#/components/headers/Content-Range'
           content:
             application/json:
               schema:
@@ -101,7 +101,7 @@ paths:
                 readOnly: true
                 properties:
                   contentRange:
-                    $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
                   results:
                     description: The list of videos
                     type: array
@@ -136,7 +136,7 @@ paths:
           description: Updated successfully
           headers:
             Content-Range:
-              $ref: '../global/global.models.yaml#/components/headers/Content-Range'
+              $ref: './global/global.models.yaml#/components/headers/Content-Range'
           content:
             application/json:
               schema:
@@ -144,7 +144,7 @@ paths:
                 readOnly: true
                 properties:
                   contentRange:
-                    $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
                   results:
                     description: The list of videos
                     type: array
@@ -168,7 +168,7 @@ paths:
             The response also includes a Content-Range header in the format 'items start-end/total', which provides the total record count.
           headers:
             Content-Range:
-              $ref: '../global/global.models.yaml#/components/headers/Content-Range'
+              $ref: './global/global.models.yaml#/components/headers/Content-Range'
           content:
             application/json:
               schema:
@@ -176,7 +176,7 @@ paths:
                 readOnly: true
                 properties:
                   contentRange:
-                    $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
                   results:
                     description: The list of videos
                     type: array

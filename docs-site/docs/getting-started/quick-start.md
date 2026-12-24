@@ -18,11 +18,11 @@ Example contracts are available in the docs site:
 - [Utils](/contracts/utils.v1.yaml)
 - [Videos](/contracts/videos.v1.yaml)
 
-Download the sample bundle:
+Download the Cars contract for the examples below.
 
 ```bash
-curl -o contracts.zip https://www.apistry.net/docs.zip
-unzip -q contracts.zip
+mkdir -p contracts
+curl -fsSL https://www.apistry.net/contracts/cars.v1.yaml -o contracts/cars.v1.yaml
 ```
 
 You can also point Apistry at any directory containing OpenAPI contracts.

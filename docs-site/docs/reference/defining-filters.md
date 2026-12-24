@@ -49,11 +49,11 @@ If the parameter schema does **not** allow one of these characters/strings, that
 |---|---|---|---|---|
 | `string` + `enum` | **Exact match only**, single value | `type: string` + `enum: [blue, brown, red]` | Only exact equality against a controlled vocabulary. No wildcards, no operator prefixes, no `in`. | ✅ `?color=blue`  • ❌ `?color=in.blue,brown` • ❌ `?color=*bl*` |
 | `string` (open) + pattern that **blocks** `. , *` | Free-form string, but **no operator language** | `type: string` + `pattern: '^[A-Za-z0-9 _-]+$'` | Equality-only string matches (plus `isNull`/`isNotNull` only if you explicitly allow those literals). | ✅ `?model=Camry` • ❌ `?model=neq.Camry` • ❌ `?model=Cam*` |
-| `string` (open) + operator-enabled pattern | Free-form string **with operators** | `type: string` + `pattern: '^[A-Za-z0-9._,\[\]* gtlneqi-]+$'` | Operator prefixes (`eq/neq/gt/gte/lt/lte/in/nin`) and wildcards. | ✅ `?color=in.blue,brown` • ✅ `?make=neq.Toyota` • ✅ `?model=Cam*` |
+| `string` (open) + operator-enabled pattern | Free-form string **with operators** | `type: string` + `pattern: '^[A-Za-z0-9._,\[\]* -]+$'` | Operator prefixes (`eq/neq/gt/gte/lt/lte/in/nin`) and wildcards. | ✅ `?color=in.blue,brown` • ✅ `?make=neq.Toyota` • ✅ `?model=Cam*` |
 | `integer` | Range operators make sense | `type: integer` | `gt/gte/lt/lte` are meaningful. If you want `op.value` syntax, model the parameter to accept it (commonly as a string with a suitable pattern) or define dedicated range parameters. | ✅ `?year=gte.2015` • ✅ `?year=lt.2020` |
 | `number` | Same as integer, but decimals | `type: number` | Same as integer, but supports decimals. | ✅ `?price=lt.19999.99` |
 | `boolean` | Usually exact match only | `type: boolean` | Usually `true/false` equality. (You can choose to allow `neq.` by allowing operator syntax for that parameter.) | ✅ `?archived=false` |
-| `string` with `format: date` | Day match + ranges | `type: string` + `format: date` | Supports day-level equality and `gte/lte` style ranges if you allow operator syntax. | ✅ `?createdAt=eq.2026-02-27` • ✅ `?createdAt=gte.2026-02-01&createdAt=lte.2026-02-29` |
+| `string` with `format: date` | Day match + ranges | `type: string` + `format: date` | Supports day-level equality and `gte/lte` style ranges if you allow operator syntax. | ✅ `?createdAt=eq.2026-02-27` • ✅ `?createdAt=gte.2026-02-01&createdAt=lte.2026-02-28` |
 
 ---
 
@@ -91,7 +91,7 @@ parameters:
     name: color
     schema:
       type: string
-      pattern: '^[A-Za-z0-9._,\[\]* gtlneqi-]+$'
+      pattern: '^[A-Za-z0-9._,\[\]* -]+$'
 ```
 
 ---
@@ -105,7 +105,7 @@ parameters:
 
 ## References
 
-- Example contract: `contracts/cars/cars.v1.yaml`
+- Example contract: `../../../contracts/cars.v1.yaml`
 - Query string basics: `query-filters.md`
 - Pagination: `pagination.md`
 
@@ -125,12 +125,12 @@ It answers: *for a given underlying data type, what operations make sense, and w
 
 | Underlying field type | Operations that usually make sense | Sample pattern / schema |
 |---|---|---|
-| String (open text) | `eq`, `neq`, `in`, `nin`, wildcard (`*`), `isNull`, `isNotNull` | `^(?:[A-Za-z0-9 _-]+)$|^(?:eq|neq|in|nin)\.(?:[A-Za-z0-9._,\[\]* _-]+)$|^(?:isNull|isNotNull)$` |
-| String (controlled vocabulary) | single-select eq, or multi-select | Multi-select schema: `type: array`, `items: { type: string, enum: [...] }`  • Operator-style: `^(?:VAL1|VAL2)$|^(?:in|nin)\.(?:\[?(?:VAL1|VAL2)(?:,(?:VAL1|VAL2))*\]?)$` |
-| Integer | `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, optional `in`/`nin` | `^(?:-?\d+)$|^(?:eq|neq|gt|gte|lt|lte|in|nin)\.(?:\[?-?\d+(?:,-?\d+)*\]?)$` |
-| Number (decimal) | `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, optional `in`/`nin` | `^(?:-?\d+(?:\.\d+)?)$|^(?:eq|neq|gt|gte|lt|lte|in|nin)\.(?:\[?-?\d+(?:\.\d+)?(?:,-?\d+(?:\.\d+)?)*\]?)$` |
-| Boolean | `eq` (and sometimes `neq`) | Strict schema: `type: boolean`  • Operator-style: `^(?:true|false)$|^(?:eq|neq)\.(?:true|false)$` |
-| Date (`format: date`) | `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, optional `in`/`nin` | `^(?:\d{4}-\d{2}-\d{2})$|^(?:eq|neq|gt|gte|lt|lte|in|nin)\.(?:\[?\d{4}-\d{2}-\d{2}(?:,\d{4}-\d{2}-\d{2})*\]?)$` |
+| String (open text) | `eq`, `neq`, `in`, `nin`, wildcard (`*`), `isNull`, `isNotNull` | `^(?:[A-Za-z0-9 _-]+)$\|^(?:eq\|neq\|in\|nin)\.(?:[A-Za-z0-9._,\[\]* _-]+)$\|^(?:isNull\|isNotNull)$` |
+| String (controlled vocabulary) | single-select eq, or multi-select | Multi-select schema: `type: array`, `items: { type: string, enum: [...] }`  • Operator-style: `^(?:VAL1\|VAL2)$\|^(?:in\|nin)\.(?:\[?(?:VAL1\|VAL2)(?:,(?:VAL1\|VAL2))*\]?)$` |
+| Integer | `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, optional `in`/`nin` | `^(?:-?\d+)$\|^(?:eq\|neq\|gt\|gte\|lt\|lte\|in\|nin)\.(?:\[?-?\d+(?:,-?\d+)*\]?)$` |
+| Number (decimal) | `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, optional `in`/`nin` | `^(?:-?\d+(?:\.\d+)?)$\|^(?:eq\|neq\|gt\|gte\|lt\|lte\|in\|nin)\.(?:\[?-?\d+(?:\.\d+)?(?:,-?\d+(?:\.\d+)?)*\]?)$` |
+| Boolean | `eq` (and sometimes `neq`) | Strict schema: `type: boolean`  • Operator-style: `^(?:true\|false)$\|^(?:eq\|neq)\.(?:true\|false)$` |
+| Date (`format: date`) | `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, optional `in`/`nin` | `^(?:\d{4}-\d{2}-\d{2})$\|^(?:eq\|neq\|gt\|gte\|lt\|lte\|in\|nin)\.(?:\[?\d{4}-\d{2}-\d{2}(?:,\d{4}-\d{2}-\d{2})*\]?)$` |
 
 ### String (open text)
 
@@ -267,7 +267,7 @@ schema:
 ```
 
 - `?createdAt=eq.2026-02-27`
-- `?createdAt=gte.2026-02-01&createdAt=lte.2026-02-29`
+- `?createdAt=gte.2026-02-01&createdAt=lte.2026-02-28`
 - `?createdAt=in.[2026-02-01,2026-02-02]`
 
 ---

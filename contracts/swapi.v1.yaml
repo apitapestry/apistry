@@ -18,9 +18,9 @@ paths:
 
       parameters:
         - $ref: '#/components/parameters/IdQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/LimitQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OffsetQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OrderQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/LimitQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OffsetQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OrderQueryOptional'
 
       responses:
         '200':
@@ -70,9 +70,9 @@ paths:
 
       parameters:
         - $ref: '#/components/parameters/IdQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/LimitQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OffsetQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OrderQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/LimitQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OffsetQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OrderQueryOptional'
 
       responses:
         '200':
@@ -121,9 +121,9 @@ paths:
 
       parameters:
         - $ref: '#/components/parameters/IdQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/LimitQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OffsetQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OrderQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/LimitQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OffsetQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OrderQueryOptional'
 
       responses:
         '200':
@@ -172,9 +172,9 @@ paths:
 
       parameters:
         - $ref: '#/components/parameters/IdQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/LimitQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OffsetQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OrderQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/LimitQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OffsetQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OrderQueryOptional'
 
       responses:
         '200':
@@ -224,9 +224,9 @@ paths:
 
       parameters:
         - $ref: '#/components/parameters/IdQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/LimitQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OffsetQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OrderQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/LimitQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OffsetQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OrderQueryOptional'
 
       responses:
         '200':
@@ -275,9 +275,9 @@ paths:
 
       parameters:
         - $ref: '#/components/parameters/IdQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/LimitQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OffsetQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OrderQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/LimitQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OffsetQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OrderQueryOptional'
 
       responses:
         '200':
@@ -344,7 +344,7 @@ components:
       type: object
       properties:
         contentRange:
-          $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+          $ref: './global/global.models.yaml#/components/schemas/ContentRange'
 #        limit:
 #          type: integer
 #          x-format: '{limit}'
