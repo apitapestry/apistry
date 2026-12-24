@@ -1,7 +1,9 @@
-import AdmZip from 'adm-zip';
 import { execFileSync } from 'node:child_process';
-import { copyFile, cp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { createWriteStream } from 'node:fs';
+import { copyFile, cp, mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { pipeline } from 'node:stream/promises';
+import yazl from 'yazl';
 
 const outputDir = 'dist-lambda';
 const stagingDir = path.join(outputDir, 'package');
@@ -21,8 +23,27 @@ execFileSync('npm', ['ci', '--omit=dev'], {
     stdio: 'inherit'
 });
 
-const zip = new AdmZip();
-zip.addLocalFolder(stagingDir);
-zip.writeZip(zipPath);
+const entries = await readdir(stagingDir, { recursive: true, withFileTypes: true });
+const zip = new yazl.ZipFile();
+zip.on('error', error => zip.outputStream.destroy(error));
+
+for (const entry of entries) {
+    const filePath = path.join(entry.parentPath, entry.name);
+    const archivePath = path.relative(stagingDir, filePath).split(path.sep).join('/');
+    if (entry.isDirectory()) {
+        zip.addEmptyDirectory(archivePath);
+    } else {
+        zip.addFile(filePath, archivePath);
+    }
+}
+
+const temporaryZipPath = `${zipPath}.tmp`;
+try {
+    zip.end();
+    await pipeline(zip.outputStream, createWriteStream(temporaryZipPath));
+    await rename(temporaryZipPath, zipPath);
+} finally {
+    await rm(temporaryZipPath, { force: true });
+}
 
 console.log(`Lambda package created: ${zipPath}`);

@@ -49,6 +49,7 @@ function message(text) {
 }
 
 async function request(path, method='GET', body) {
+  /** @type {Record<string, string>} */
   const headers = {};
   if (method !== 'GET') {
     if (!apiKey) throw Error('Enter an API key to save changes.');
@@ -158,11 +159,14 @@ $('#results').onclick = e => {
     recipe.showModal();
   }
 };
-document.querySelectorAll('[data-icon]').forEach(el => el.outerHTML = icon(el.dataset.icon));
+/** @type {NodeListOf<HTMLElement>} */
+const iconElements = document.querySelectorAll('[data-icon]');
+iconElements.forEach(el => el.outerHTML = icon(el.dataset.icon));
 for (const type of ['tab','view']) {
+  /** @type {NodeListOf<HTMLButtonElement>} */
   const buttons = document.querySelectorAll('[data-'+type+']');
   buttons.forEach(b => b.onclick = () => {
-    buttons.forEach(other=>other.setAttribute('aria-pressed',other===b));
+    buttons.forEach(other=>other.setAttribute('aria-pressed',String(other===b)));
     if (type==='view') $('#results').className = b.dataset.view;
     else {
       tab = b.dataset.tab;
