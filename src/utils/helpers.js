@@ -128,6 +128,7 @@ export function mergeParamsQuery(req, resourceId = undefined, isInclusive = true
 
 function buildParamSchemaHints(req, mergedQuery) {
     const routeSchema = req.routeOptions?.schema;
+    const itemProperties = getResponseSchema(req)?.items?.properties;
     const qsProps = routeSchema?.querystring?.properties ?? {};
     const paramsProps = routeSchema?.params?.properties ?? {};
 
@@ -151,6 +152,10 @@ function buildParamSchemaHints(req, mergedQuery) {
             schemaType: def.type,
             schemaFormat: def.format
         };
+        // A scalar enum query can select a single member of an array on the returned record.
+        if (def.type === 'string' && def.enum && itemProperties?.[key]?.type === 'array') {
+            schema[key].arrayMember = true;
+        }
     }
 
     return schema;

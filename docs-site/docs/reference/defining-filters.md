@@ -105,7 +105,7 @@ parameters:
 
 ## References
 
-- Example contract: `contracts/cars/cars.v1.yaml`
+- Example contract: `../../../contracts/cars.v1.yaml`
 - Query string basics: `query-filters.md`
 - Pagination: `pagination.md`
 

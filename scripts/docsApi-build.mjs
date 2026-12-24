@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // docsApi-build.mjs
-// Runs docusaurus clear & build, then zips the build output to ../docs-site/static/docs.zip
+// Runs docusaurus clear & build, then zips the build output to ../data/docs.zip
 import { execSync } from 'node:child_process';
 import { existsSync, mkdirSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';

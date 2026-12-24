@@ -1,4 +1,5 @@
 import getAdapter from "../db/index.js";
+import { isImageDownload, sendImage } from './imageHandler.js';
 import formatResponse from '../utils/formatResponse.js';
 import { buildFilters } from '../utils/filters.js';
 import {
@@ -19,6 +20,10 @@ export default async function getHandler(req, res) {
     const filter = buildFilters(collection, getResource(req), query, undefined, true, { schema: merged.schema });
 
     const results = await db.dbGet(collection, filter, options);
+
+    if (isImageDownload(req, results[0])) {
+        return sendImage(results[0], req, res);
+    }
 
     const totalCount = (options.limit !== undefined || options.offset !== undefined)
         ? await db.dbCount(collection, query, { schema: merged.schema })

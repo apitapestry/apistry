@@ -1,0 +1,48 @@
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { useTestServer } from './server.js';
+
+const harness = useTestServer('docs-site/static/contracts/recipes.v1.yaml', { logLevel: 'silent' });
+const recipe = {
+    title: 'Aebleskiver (Pancake Balls)',
+    description: 'Round Danish pancakes.',
+    category: ['breakfast', 'desserts'],
+    ingredients: [{ description: '1 cup flour' }],
+    steps: [{ instruction: 'Mix the batter.' }]
+};
+let server;
+
+beforeAll(async () => {
+    await harness.setup();
+    server = harness.getServer();
+    for (const payload of [recipe, { ...recipe, title: 'Pancakes', category: ['breakfast'] }]) {
+        const result = await server.inject({ method: 'POST', url: '/v1/recipes', payload });
+        expect(result.statusCode).toBe(201);
+    }
+});
+afterAll(harness.teardown);
+
+it.each([
+    [{ title: 'AEBLE*' }, [recipe.title]],
+    [{ title: '*(pancake*' }, [recipe.title]],
+    [{ description: '*DANISH*', category: 'desserts' }, [recipe.title]],
+    [{ title: '*cakes', category: 'desserts' }, []],
+    [{ title: '*pancake*', category: 'breakfast' }, [recipe.title, 'Pancakes']],
+    [{ category: 'main' }, []]
+])('filters recipes by %j', async (query, titles) => {
+    const result = await server.inject({ url: '/v1/recipes', query });
+    expect(result.statusCode).toBe(200);
+    expect(result.json().map(item => item.title).sort()).toEqual(titles);
+});
+
+it('rejects invalid category filters', async () => {
+    const result = await server.inject('/v1/recipes?category=unknown');
+    expect(result.statusCode).toBe(400);
+    expect(result.json()[0].property).toBe('category');
+});
+
+it.each([
+    { category: [] }, { category: ['main', 'main'] }, { category: ['unknown'] }
+])('rejects invalid category arrays %j', async ({ category }) => {
+    const result = await server.inject({ method: 'POST', url: '/v1/recipes', payload: { ...recipe, category } });
+    expect(result.statusCode).toBe(400);
+});

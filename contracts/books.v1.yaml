@@ -40,9 +40,9 @@ paths:
 
       parameters:
         - $ref: '#/components/parameters/BookIdsQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/LimitQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OffsetQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OrderQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/LimitQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OffsetQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OrderQueryOptional'
 
       responses:
         '200':
@@ -50,14 +50,14 @@ paths:
             The response also includes a Content-Range header in the format 'items start-end/total', which provides the total record count.
           headers:
             Content-Range:
-              $ref: '../global/global.models.yaml#/components/headers/Content-Range'
+              $ref: './global/global.models.yaml#/components/headers/Content-Range'
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   contentRange:
-                    $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
                   results:
                     description: The list of books
                     type: array
@@ -91,14 +91,14 @@ paths:
           description: Books created successfully in bulk
           headers:
             Content-Range:
-              $ref: '../global/global.models.yaml#/components/headers/Content-Range'
+              $ref: './global/global.models.yaml#/components/headers/Content-Range'
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   contentRange:
-                    $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
                   results:
                     description: The list of books
                     type: array
@@ -133,14 +133,14 @@ paths:
           description: Updated successfully
           headers:
             Content-Range:
-              $ref: '../global/global.models.yaml#/components/headers/Content-Range'
+              $ref: './global/global.models.yaml#/components/headers/Content-Range'
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   contentRange:
-                    $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
                   results:
                     description: The list of books
                     type: array
@@ -168,14 +168,14 @@ paths:
             The response also includes a Content-Range header in the format 'items start-end/total', which provides the total record count.
           headers:
             Content-Range:
-              $ref: '../global/global.models.yaml#/components/headers/Content-Range'
+              $ref: './global/global.models.yaml#/components/headers/Content-Range'
           content:
             application/json:
               schema:
                 type: object
                 properties:
                   contentRange:
-                    $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
                   results:
                     description: The list of books
                     type: array

@@ -1,0 +1,929 @@
+openapi: 3.0.3
+info:
+  description: Recipes
+  title: Recipe Collection
+  version: 1.0.0
+  contact:
+    email: API-Gov-Team@gmail.com
+    name: acme API Gov Team
+  license:
+    name: Apache 2.0
+    url: http://www.apache.org/licenses/LICENSE-2.0.html
+  termsOfService: https://developer.acme.com/terms/
+paths:
+  /v1/recipes:
+    get:
+      tags:
+        - Recipes
+      x-collection: recipes
+      summary: List the recipes in the collection
+      operationId: getRecipes
+      parameters:
+        - $ref: '#/components/parameters/RecipeTitleQueryOptional'
+        - $ref: '#/components/parameters/RecipeDescriptionQueryOptional'
+        - $ref: '#/components/parameters/RecipeCategoryQueryOptional'
+      responses:
+        '200':
+          description: Recipes ordered by title
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Recipe'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Unauthorized search request.
+        '403':
+          description: Forbidden - The request is understood but access is not permitted.
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          description: Too Many Requests
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags:
+        - Recipes
+      x-collection: recipes
+      summary: Create a recipe
+      operationId: createRecipe
+      security:
+        - apiKey: []
+      requestBody:
+        description: Supply the complete recipe without the read-only recipeId.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Recipe'
+      responses:
+        '201':
+          description: The created recipe with its server-assigned recipeId
+          headers:
+            Location:
+              required: true
+              description: URL of the new recipe
+              schema:
+                type: string
+                format: uri-reference
+                minLength: 1
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recipe'
+        '400':
+          description: Invalid recipe or malformed JSON
+        '401':
+          description: Unauthorized search request.
+        '403':
+          description: Forbidden - The request is understood but access is not permitted.
+        '422':
+          description: A recipe or step references an unknown image ID
+        '429':
+          description: Too Many Requests
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /v1/recipes/{recipeId}:
+    get:
+      tags:
+        - Recipes
+      x-collection: recipes
+      summary: Get a recipe with ingredients and steps
+      operationId: getRecipe
+      parameters:
+        - $ref: '#/components/parameters/RecipeId'
+      responses:
+        '200':
+          description: A single recipe
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recipe'
+              examples:
+                baseYield:
+                  $ref: '#/components/examples/BeefAuJus'
+                cookingOptions:
+                  $ref: '#/components/examples/SalsaVerdeChicken'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Unauthorized search request.
+        '403':
+          description: Forbidden - The request is understood but access is not permitted.
+        '404':
+          description: No recipe has this ID
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          description: Too Many Requests
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    patch:
+      tags:
+        - Recipes
+      x-collection: recipes
+      summary: Update an existing recipe
+      description: Update only the supplied fields. Supplied arrays and objects replace their previous values.
+      operationId: updateRecipe
+      security:
+        - apiKey: []
+      parameters:
+        - $ref: '#/components/parameters/RecipeId'
+      requestBody:
+        description: Supply one or more fields to change. Omit the read-only recipeId.
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipeUpdate'
+      responses:
+        '200':
+          description: The updated recipe
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recipe'
+        '400':
+          description: Invalid recipe or malformed JSON
+        '401':
+          description: Unauthorized search request.
+        '403':
+          description: Forbidden - The request is understood but access is not permitted.
+        '404':
+          description: No recipe has this ID
+        '422':
+          description: A recipe or step references an unknown image ID
+        '429':
+          description: Too Many Requests
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags:
+        - Recipes
+      x-collection: recipes
+      summary: Delete a recipe
+      description: Remove the recipe and its image references. Uploaded images remain available.
+      operationId: deleteRecipe
+      security:
+        - apiKey: []
+      parameters:
+        - $ref: '#/components/parameters/RecipeId'
+      responses:
+        '204':
+          description: Recipe deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Unauthorized search request.
+        '403':
+          description: Forbidden - The request is understood but access is not permitted.
+        '404':
+          description: No recipe has this ID
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          description: Too Many Requests
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /v1/images:
+    get:
+      tags:
+        - Images
+      x-collection: images
+      summary: List image metadata
+      operationId: getImages
+      parameters:
+        - $ref: '#/components/parameters/AltTextQueryOptional'
+      responses:
+        '200':
+          description: Matching image metadata, or an empty array if no images match
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Image'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Unauthorized search request.
+        '403':
+          description: Forbidden - The request is understood but access is not permitted.
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          description: Too Many Requests
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    post:
+      tags:
+        - Images
+      x-collection: images
+      summary: Upload an image for a recipe or step
+      description: Upload one file. Add the returned imageId to the imageIds array of a recipe or step.
+      operationId: createImage
+      security:
+        - apiKey: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Raw JPEG or PNG file.
+                altText:
+                  type: string
+                  description: Alternative text describing the image.
+            encoding:
+              file:
+                contentType: image/jpeg, image/png
+      responses:
+        '201':
+          description: The uploaded image with its assigned imageId and download URL
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Image'
+              example:
+                imageId: 52e764e0-b00b-46c6-8434-dada29f38b8d
+                src: /images/52e764e0-b00b-46c6-8434-dada29f38b8d
+                contentType: image/jpeg
+                altText: A small bowl of beef au jus garnished with fresh herbs
+        '400':
+          description: Missing file or invalid image data
+        '401':
+          description: Unauthorized search request.
+        '403':
+          description: Forbidden - The request is understood but access is not permitted.
+        '413':
+          description: Upload exceeds the server's size limit
+        '415':
+          description: Expected a multipart upload containing a JPEG or PNG file
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          description: Too Many Requests
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+  /v1/images/{imageId}:
+    get:
+      tags:
+        - Images
+      x-collection: images
+      summary: Download the original image or retrieve its metadata
+      description: |
+        Returns the original file by default. Send Accept: application/json
+        to retrieve metadata, including alternative text when available.
+      operationId: getImage
+      parameters:
+        - $ref: '#/components/parameters/ImageId'
+      responses:
+        '200':
+          description: Original file bytes or JSON metadata as requested
+          content:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Image'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Unauthorized search request.
+        '403':
+          description: Forbidden - The request is understood but access is not permitted.
+        '404':
+          description: No image has this ID
+        '406':
+          description: The client accepts neither the stored image type nor JSON metadata
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          description: Too Many Requests
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+    delete:
+      tags:
+        - Images
+      x-collection: images
+      summary: Delete an unreferenced image
+      operationId: deleteImage
+      security:
+        - apiKey: []
+      parameters:
+        - $ref: '#/components/parameters/ImageId'
+      responses:
+        '204':
+          description: Image deleted
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          description: Unauthorized search request.
+        '403':
+          description: Forbidden - The request is understood but access is not permitted.
+        '404':
+          description: No image has this ID
+        '409':
+          description: A recipe or step still references this image
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '429':
+          description: Too Many Requests
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+components:
+  parameters:
+    RecipeTitleQueryOptional:
+      name: title
+      in: query
+      required: false
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9 .,'’&!:;?()*/-]+$
+    RecipeDescriptionQueryOptional:
+      name: description
+      in: query
+      required: false
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9 .,'’&!:;?()*/-]+$
+      description: Short summary of the recipe.
+    RecipeCategoryQueryOptional:
+      name: category
+      in: query
+      description: Return recipes that include this category.
+      schema:
+        $ref: '#/components/schemas/RecipeCategory'
+      example: breakfast
+    RecipeId:
+      name: recipeId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+        readOnly: true
+    AltTextQueryOptional:
+      name: altText
+      in: query
+      description: |
+        Omit to list all images. Plain text matches the entire alt text.
+        Use `*` to match zero or more characters anywhere in the text.
+        Wildcard matches are case-insensitive.
+      schema:
+        type: string
+      example: '*beef*'
+    ImageId:
+      name: imageId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+  schemas:
+    Duration:
+      type: object
+      required:
+        - minutes
+      properties:
+        setting:
+          type: string
+          pattern: \S
+          minLength: 1
+          example: low
+          x-examples:
+            - high
+        minutes:
+          type: number
+          minimum: 0
+          not:
+            enum:
+              - 0
+          description: Exact duration or lower end of a range in minutes.
+        maximumMinutes:
+          type: number
+          minimum: 0
+          not:
+            enum:
+              - 0
+          description: Upper end of a range, at least minutes.
+      additionalProperties: false
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+          description: Error message from service
+      additionalProperties: false
+    ErrorItem:
+      type: object
+      properties:
+        objectName:
+          description: Name of the object containing the field that is in error
+          type: string
+        property:
+          description: Name of the property in error
+          type: string
+        rejectedValue:
+          description: Value that caused the error
+          type: string
+        message:
+          type: string
+          description: Error message from service
+      additionalProperties: false
+    Image:
+      type: object
+      required:
+        - imageId
+        - src
+        - contentType
+      properties:
+        imageId:
+          description: Unique identifier assigned when the image is uploaded.
+          type: string
+          format: uuid
+          x-primary-key: true
+          readOnly: true
+          x-insert: uuid
+        src:
+          description: Download URL for this image.
+          type: string
+          format: uri-reference
+          minLength: 1
+        contentType:
+          type: string
+          enum:
+            - image/jpeg
+            - image/png
+        altText:
+          type: string
+      additionalProperties: false
+    Ingredient:
+      type: object
+      required:
+        - description
+      properties:
+        group:
+          type: string
+          pattern: \S
+          minLength: 1
+          description: Optional section heading from the recipe.
+          example: Chicken
+          x-examples:
+            - Tzatziki
+            - To serve
+        name:
+          type: string
+          pattern: \S
+          minLength: 1
+        description:
+          description: Full ingredient line, including package sizes, alternatives and preparation.
+          type: string
+          pattern: \S
+          minLength: 1
+        isScalable:
+          description: Scale only when this flag is true or omitted and amount.value is present. Otherwise display the original ingredient line unchanged.
+          type: boolean
+          default: true
+        amount:
+          $ref: '#/components/schemas/Measurement'
+        preparation:
+          type: string
+          pattern: \S
+          minLength: 1
+        isOptional:
+          type: boolean
+        alternatives:
+          description: Substitutes, including different amounts when specified.
+          type: array
+          items:
+            type: string
+            pattern: \S
+            minLength: 1
+          minItems: 1
+      example:
+        description: 1 tsp dried rosemary or 1 fresh sprig
+        name: dried rosemary
+        amount:
+          displayValue: 1 tsp
+          value: 1
+          unit: tsp
+        alternatives:
+          - 1 fresh sprig of rosemary
+      x-examples:
+        - description: Salt and pepper to taste
+          isScalable: false
+      additionalProperties: false
+    Measurement:
+      type: object
+      required:
+        - displayValue
+      description: |
+        Preserve the original wording in displayValue. Use value for numeric calculations.
+        For a range supply the lower bound in value and upper bound in maximum,
+        both in the same unit. Preserve mixed units and secondary yields in displayValue.
+      properties:
+        displayValue:
+          type: string
+          pattern: \S
+          minLength: 1
+        value:
+          type: number
+          minimum: 0
+          not:
+            enum:
+              - 0
+        maximum:
+          type: number
+          minimum: 0
+          not:
+            enum:
+              - 0
+          description: Must be at least value.
+        unit:
+          type: string
+          pattern: \S
+          minLength: 1
+      anyOf:
+        - required:
+            - value
+        - not:
+            required:
+              - maximum
+      example:
+        displayValue: 1 loaf (8 servings)
+        value: 1
+        unit: loaf
+      x-examples:
+        - displayValue: 4–6 servings
+          value: 4
+          maximum: 6
+          unit: servings
+        - displayValue: ⅓ cup (44 g)
+          unit: cup
+      additionalProperties: false
+    Phase:
+      type: object
+      required:
+        - name
+        - description
+      properties:
+        name:
+          description: Unique within this recipe. Steps use this name to reference the phase.
+          type: string
+          pattern: \S
+          minLength: 1
+          example: Prep
+          x-examples:
+            - Cook
+            - Thaw
+            - Chill sauce
+            - Fermentation and proofing
+        description:
+          description: Complete time description, including qualifiers such as overnight.
+          type: string
+          pattern: \S
+          minLength: 1
+        durations:
+          description: Alternative durations for this phase. Choose one according to the cooking setting.
+          type: array
+          items:
+            $ref: '#/components/schemas/Duration'
+          minItems: 1
+      additionalProperties: false
+    Recipe:
+      type: object
+      required:
+        - title
+        - ingredients
+        - steps
+      properties:
+        recipeId:
+          type: string
+          format: uuid
+          readOnly: true
+          x-primary-key: true
+          x-insert: uuid
+        title:
+          type: string
+        description:
+          description: Short summary of the recipe.
+          type: string
+        category:
+          description: One or more meal or course categories for this recipe.
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/RecipeCategory'
+          example:
+            - breakfast
+            - brunch
+        yield:
+          description: Finished quantity or servings for the listed amounts. Omit when unknown.
+          $ref: '#/components/schemas/Measurement'
+        ingredients:
+          description: Ordered ingredients for one base recipe. Adjacent items may share a group label.
+          type: array
+          items:
+            $ref: '#/components/schemas/Ingredient'
+          minItems: 1
+        totalDuration:
+          description: Overall elapsed time when published by the source.
+          $ref: '#/components/schemas/Duration'
+        phases:
+          description: Recipe stages in display order. Phases can overlap, so do not sum them automatically.
+          type: array
+          items:
+            $ref: '#/components/schemas/Phase'
+          minItems: 1
+        steps:
+          description: Follow array order. Adjacent steps may share a group heading.
+          type: array
+          items:
+            $ref: '#/components/schemas/Step'
+          minItems: 1
+        notes:
+          type: array
+          items:
+            type: string
+          minItems: 1
+        sources:
+          items:
+            $ref: '#/components/schemas/Source'
+          type: array
+          minItems: 1
+        imageIds:
+          description: Recipe photos in display order.
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 1
+          uniqueItems: true
+      additionalProperties: false
+    RecipeCategory:
+      type: string
+      enum:
+        - breakfast
+        - brunch
+        - appetizers
+        - soups-and-stews
+        - salads
+        - main
+        - sides
+        - sandwiches
+        - breads
+        - sauces
+        - seasonings
+        - snacks
+        - desserts
+        - drinks
+    RecipeUpdate:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        title:
+          $ref: '#/components/schemas/Recipe/properties/title'
+        description:
+          $ref: '#/components/schemas/Recipe/properties/description'
+        category:
+          $ref: '#/components/schemas/Recipe/properties/category'
+        yield:
+          $ref: '#/components/schemas/Recipe/properties/yield'
+        ingredients:
+          $ref: '#/components/schemas/Recipe/properties/ingredients'
+        totalDuration:
+          $ref: '#/components/schemas/Recipe/properties/totalDuration'
+        phases:
+          $ref: '#/components/schemas/Recipe/properties/phases'
+        steps:
+          $ref: '#/components/schemas/Recipe/properties/steps'
+        notes:
+          $ref: '#/components/schemas/Recipe/properties/notes'
+        sources:
+          $ref: '#/components/schemas/Recipe/properties/sources'
+        imageIds:
+          $ref: '#/components/schemas/Recipe/properties/imageIds'
+    Source:
+      type: object
+      required:
+        - href
+      properties:
+        href:
+          description: Original recipe page or local source document.
+          type: string
+          format: uri
+          minLength: 1
+        archive:
+          description: Archived copy of this source.
+          type: string
+          format: uri
+        label:
+          type: string
+        author:
+          type: string
+        copyright:
+          type: string
+        sourcedBy:
+          description: Name of the person or organization that provided this source.
+          type: string
+      additionalProperties: false
+    Step:
+      type: object
+      required:
+        - instruction
+      properties:
+        instruction:
+          type: string
+          pattern: \S
+          minLength: 1
+          description: One instruction without a list marker. Inline Markdown is allowed.
+        phaseName:
+          description: Must exactly match a phase name in this recipe. Omit for an unassigned step.
+          type: string
+          pattern: \S
+          minLength: 1
+        group:
+          type: string
+          pattern: \S
+          minLength: 1
+          description: Optional section heading from the recipe.
+        imageIds:
+          description: Photos illustrating this step, in display order. Omit when there are none.
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+      example:
+        instruction: Shred the beef with two forks.
+        group: Cook the beef
+      x-examples:
+        - instruction: Cool the loaf completely before slicing.
+          imageIds:
+            - b28abe61-00ce-43e8-9e92-cfd367b4c202
+      additionalProperties: false
+  examples:
+    BeefAuJus:
+      summary: Base yield for client-side scaling
+      value:
+        recipeId: 32a3c274-0f4c-43aa-b14a-4873ee5f9516
+        title: Beef Au Jus
+        category:
+          - sauces
+        description: A warm dipping sauce made by reducing beef base and water.
+        sources:
+          - href: https://recipes.example.com/pdfs/Beef%20Au%20Jus.pdf
+        imageIds:
+          - 52e764e0-b00b-46c6-8434-dada29f38b8d
+        yield:
+          displayValue: 1/2 cup
+          value: 0.5
+          unit: cup
+        ingredients:
+          - description: 3/4 tsp beef base
+            name: Beef base
+            amount:
+              displayValue: 3/4 tsp
+              value: 0.75
+              unit: tsp
+          - description: 1 cup water
+            name: Water
+            amount:
+              displayValue: 1 cup
+              value: 1
+              unit: cup
+        steps:
+          - instruction: Combine the beef base and water in a saucepan.
+          - instruction: Bring to a slow boil and reduce the liquid by about half.
+          - instruction: Turn the heat to low. Keep the au jus warm and adjust the seasoning if needed.
+          - instruction: Serve for dipping.
+    SalsaVerdeChicken:
+      summary: Alternative cooking settings with no published yield
+      value:
+        recipeId: 4ab09622-bcad-4013-9182-2b75d9269cf3
+        title: Slow Cooker Salsa Verde Chicken
+        category:
+          - main
+        description: Chicken slow-cooked in salsa verde and shredded for tacos or burritos.
+        sources:
+          - label: LDS Living
+            author: Six Sisters’ Stuff
+            href: https://www.ldsliving.com/6-easy-slow-cooker-recipes-your-family-will-love/s/83428
+        phases:
+          - name: Cook
+            description: Low for 5–6 hours or high for 3 hours
+            durations:
+              - setting: low
+                minutes: 300
+                maximumMinutes: 360
+              - setting: high
+                minutes: 180
+        ingredients:
+          - description: Nonstick spray
+            isScalable: false
+          - description: 1½ lb boneless, skinless chicken breast halves
+            name: chicken breast halves
+            amount:
+              displayValue: 1½ lb
+              value: 1.5
+              unit: lb
+            preparation: boneless, skinless
+          - description: 16 oz salsa verde
+            name: salsa verde
+            amount:
+              displayValue: 16 oz
+              value: 16
+              unit: oz
+          - description: 14 oz chicken broth
+            name: chicken broth
+            amount:
+              displayValue: 14 oz
+              value: 14
+              unit: oz
+          - description: 1 medium onion, diced
+            name: medium onion
+            amount:
+              displayValue: '1'
+              value: 1
+            preparation: diced
+          - description: ½ tsp cumin
+            name: cumin
+            amount:
+              displayValue: ½ tsp
+              value: 0.5
+              unit: tsp
+          - description: 2 minced garlic cloves
+            name: garlic cloves
+            amount:
+              displayValue: '2'
+              value: 2
+            preparation: minced
+          - description: 4 oz canned diced green chiles
+            name: canned diced green chiles
+            amount:
+              displayValue: 4 oz
+              value: 4
+              unit: oz
+          - description: Salt and pepper to taste
+            isScalable: false
+        steps:
+          - instruction: Grease the slow cooker. Add chicken and cover with the remaining ingredients.
+          - instruction: Cook on **low for 5–6 hours** or **high for 3 hours**.
+            phaseName: Cook
+          - instruction: Shred with forks and stir back into the juices. Use in tacos, burritos, salads or nachos.
+  securitySchemes:
+    apiKey:
+      type: apiKey
+      in: header
+      name: apiKey
+      x-ignore-merge: true
+    bearerAuth:
+      type: http
+      scheme: bearer
+      x-ignore-merge: true
+  responses:
+    BadRequest:
+      description: Bad Request
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/ErrorItem'
+    UnprocessableEntity:
+      description: Unprocessable Entity
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/ErrorItem'
+    InternalServerError:
+      description: Internal Server Error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+servers:
+  - url: https://server.not.provided.com
+externalDocs:
+  description: Find out more about acme API Products
+  url: https://developer.acme.com

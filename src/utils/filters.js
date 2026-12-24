@@ -67,7 +67,8 @@ export function getFilter(prop, rawValue, propPath = null, isQuery = true, schem
 
         // Wildcard syntax → regex
         if (keyValue.includes("*")) {
-            let pattern = keyValue.replace(/\*/g, ".*");
+            // Only '*' is a wildcard. Parentheses and other punctuation are literal text.
+            let pattern = keyValue.replace(/[.+?^$(){}|[\]\\]/g, "\\$&").replace(/\*+/g, ".*");
             if (!keyValue.startsWith("*")) pattern = "^" + pattern;
             if (!keyValue.endsWith("*")) pattern = pattern + "$";
 
@@ -349,6 +350,10 @@ export function buildFilters(collection, resource, query, filterKey = undefined,
 
         // unified filter (query mode)
         const hint = schemaHints?.[key];
+        if (hint?.arrayMember && typeof value === 'string') {
+            filter[key] = { $elemMatch: { $eq: value } };
+            continue;
+        }
         const f = getFilter(key, value, null, true, hint); // isQuery=true
 
         if (f !== undefined) {

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Thyme · Family Recipes</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="index.html">
+      <svg viewBox="0 0 44 48" width="40" height="44" fill="currentColor" aria-hidden="true">
+        <path d="M7 45Q12 28 32 9" stroke="currentColor" fill="none" stroke-width="2.5"/>
+        <path d="M26 16Q24 5 41 1Q40 15 26 16M19 23Q9 19 16 5Q25 12 19 23M12 34Q0 31 4 16Q15 21 12 34M19 25Q27 14 41 20Q32 31 19 25M11 36Q22 26 32 33Q24 42 11 36"/>
+      </svg>Thyme
+    </a>
+    <nav aria-label="Collection">
+      <button data-tab="all" aria-pressed="true"><i data-icon="book"></i>Recipes</button>
+      <button data-tab="favorites"><i data-icon="heart"></i>Favorites</button>
+      <button data-tab="drafts" hidden><i data-icon="edit"></i>Drafts</button>
+    </nav>
+    <div class="row end">
+      <button id="refresh" class="outline" aria-label="Refresh"><i data-icon="refresh"></i><span>Refresh</span></button>
+      <button id="account" class="outline" aria-label="Enter API key" title="Enter API key" aria-haspopup="dialog">
+        <i data-icon="person"></i>
+      </button>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="heading">
+    <h1>Family Recipes</h1>
+    <label class="search"><i data-icon="search"></i><input id="search" type="search" aria-label="Search recipes" placeholder="Search recipes or ingredients…"></label>
+  </div>
+  <div id="filters" class="row"></div>
+  <div class="toolbar row">
+    <span id="count" role="status"></span>
+    <label class="sort"><i data-icon="sort"></i>
+      <select id="sort" aria-label="Sort recipes">
+        <option value="asc">Name A–Z</option><option value="desc">Name Z–A</option>
+        <option value="ingredients">Fewest ingredients</option><option value="steps">Fewest steps</option>
+      </select><i data-icon="down"></i>
+    </label>
+    <div class="toggle row">
+      <button aria-label="Grid view" data-view="grid" aria-pressed="true"><i data-icon="grid"></i></button>
+      <button aria-label="List view" data-view="list" aria-pressed="false"><i data-icon="list"></i></button>
+    </div>
+  </div>
+  <section id="results" aria-label="Recipes"></section>
+</main>
+<dialog id="recipe" aria-labelledby="title"></dialog>
+<dialog id="popup" aria-labelledby="popupTitle"></dialog>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

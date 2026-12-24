@@ -17,9 +17,9 @@ paths:
       operationId: getCharacters
 
       parameters:
-        - $ref: '../global/global.models.yaml#/components/parameters/LimitQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OffsetQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OrderQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/LimitQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OffsetQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OrderQueryOptional'
 
       responses:
         '200':
@@ -30,7 +30,7 @@ paths:
                 type: object
                 properties:
                   contentRange:
-                    $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
                   results:
                     type: array
                     items:
@@ -68,9 +68,9 @@ paths:
       operationId: listFilms
 
       parameters:
-        - $ref: '../global/global.models.yaml#/components/parameters/LimitQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OffsetQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OrderQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/LimitQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OffsetQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OrderQueryOptional'
 
       responses:
         '200':
@@ -81,7 +81,7 @@ paths:
                 type: object
                 properties:
                   contentRange:
-                    $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
                   results:
                     type: array
                     items:
@@ -119,9 +119,9 @@ paths:
       operationId: listStarships
 
       parameters:
-        - $ref: '../global/global.models.yaml#/components/parameters/LimitQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OffsetQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OrderQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/LimitQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OffsetQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OrderQueryOptional'
 
       responses:
         '200':
@@ -132,7 +132,7 @@ paths:
                 type: object
                 properties:
                   contentRange:
-                    $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
                   results:
                     type: array
                     items:
@@ -170,9 +170,9 @@ paths:
       operationId: listVehicles
 
       parameters:
-        - $ref: '../global/global.models.yaml#/components/parameters/LimitQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OffsetQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OrderQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/LimitQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OffsetQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OrderQueryOptional'
 
       responses:
         '200':
@@ -183,7 +183,7 @@ paths:
                 type: object
                 properties:
                   contentRange:
-                    $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
                   results:
                     type: array
                     items:
@@ -221,9 +221,9 @@ paths:
       operationId: listSpecies
 
       parameters:
-        - $ref: '../global/global.models.yaml#/components/parameters/LimitQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OffsetQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OrderQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/LimitQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OffsetQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OrderQueryOptional'
 
       responses:
         '200':
@@ -234,7 +234,7 @@ paths:
                 type: object
                 properties:
                   contentRange:
-                    $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
                   results:
                     type: array
                     items:
@@ -272,9 +272,9 @@ paths:
       operationId: listPlanets
 
       parameters:
-        - $ref: '../global/global.models.yaml#/components/parameters/LimitQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OffsetQueryOptional'
-        - $ref: '../global/global.models.yaml#/components/parameters/OrderQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/LimitQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OffsetQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OrderQueryOptional'
 
       responses:
         '200':
@@ -285,7 +285,7 @@ paths:
                 type: object
                 properties:
                   contentRange:
-                    $ref: '../global/global.models.yaml#/components/schemas/ContentRange'
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
                   results:
                     type: array
                     items:
