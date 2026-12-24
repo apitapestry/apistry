@@ -4,6 +4,15 @@ const API = 'https://api.apistry.net/v1';
 let apiKey = '';
 const $ = selector => document.querySelector(selector);
 const recipe = $('#recipe'), popup = $('#popup');
+const toast = $('#toast');
+const filterBar = $('#filters');
+const searchInput = $('#search');
+const sortSelect = $('#sort');
+const resultCount = $('#count');
+const results = $('#results');
+const refreshButton = $('#refresh');
+const accountButton = $('#account');
+const allTab = $('[data-tab=all]');
 const icons = {
   book:'M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15',
   heart:'M12 21 3.5 12A5.6 5.6 0 0 1 12 5a5.6 5.6 0 0 1 8.5 7Z',
@@ -42,10 +51,10 @@ const drafts = new Map(read('drafts', []));
 const hasDraft = r => Boolean(apiKey) && drafts.has(r.recipeId);
 const displayed = r => hasDraft(r) ? drafts.get(r.recipeId).data : r;
 function message(text) {
-  $('#toast').textContent = text;
-  $('#toast').hidden = false;
+  toast.textContent = text;
+  toast.hidden = false;
   clearTimeout(timer);
-  timer = setTimeout(() => $('#toast').hidden = true, 3500);
+  timer = setTimeout(() => toast.hidden = true, 3500);
 }
 
 async function request(path, method='GET', body) {
@@ -98,7 +107,7 @@ function filters() {
   const names = Object.keys(categories);
   const extra = names.slice(6);
   const more = extra.includes(category);
-  $('#filters').innerHTML = names.slice(0,6).map(c =>
+  filterBar.innerHTML = names.slice(0,6).map(c =>
     `<button data-cat="${c}" aria-pressed="${c===category}">${icon(c==='all'?'grid':c,17)}${esc(categories[c])}</button>`
   ).join('') + `<label class="more ${more?'active':''}">${more?esc(categories[category]):'More'}${icon('down',15)}
     <select aria-label="More categories"><option value="" disabled ${more?'':'selected'}>More categories</option>
@@ -109,15 +118,14 @@ function setCategory(c) {
   filters();
   render();
 }
-$('#filters').onclick = e => {
+filterBar.onclick = e => {
   const btn = e.target.closest('button');
   if (btn) setCategory(btn.dataset.cat);
 };
-$('#filters').onchange = e => setCategory(e.target.value);
+filterBar.onchange = e => setCategory(e.target.value);
 
 function render() {
-  const search = $('#search').value.toLowerCase().trim().split(/\s+/);
-  const sort = $('#sort');
+  const search = searchInput.value.toLowerCase().trim().split(/\s+/);
   const rows = recipes.map(displayed).filter(r => {
     if (tab==='favorites' && !favorites.has(r.recipeId)) return false;
     if (tab==='drafts' && !drafts.has(r.recipeId)) return false;
@@ -126,11 +134,11 @@ function render() {
     return search.every(w => words.includes(w));
   });
   rows.sort((a,b) => {
-    if (['steps','ingredients'].includes(sort.value)) return a[sort.value].length-b[sort.value].length;
-    return a.title.localeCompare(b.title)*(sort.value==='desc'?-1:1);
+    if (['steps','ingredients'].includes(sortSelect.value)) return a[sortSelect.value].length-b[sortSelect.value].length;
+    return a.title.localeCompare(b.title)*(sortSelect.value==='desc'?-1:1);
   });
-  $('#count').textContent = rows.length+' recipe'+(rows.length===1?'':'s');
-  $('#results').innerHTML = rows.map(r => `<article class="card">
+  resultCount.textContent = rows.length+' recipe'+(rows.length===1?'':'s');
+  results.innerHTML = rows.map(r => `<article class="card">
     <button class="open" data-open="${esc(r.recipeId)}">
       ${photo(r.imageIds?.[0],r.title)}
       <span class="copy">
@@ -142,10 +150,10 @@ function render() {
     <button class="heart" aria-label="Favorite ${esc(r.title)}" aria-pressed="${favorites.has(r.recipeId)}" data-fav="${esc(r.recipeId)}">${icon('heart',19)}</button>
   </article>`).join('') || `<div class="empty"><h3>${tab==='favorites'&&!favorites.size?'Tap a heart to save a favorite':tab==='drafts'&&!drafts.size?'No local drafts yet':'No matching recipes'}</h3><button class="outline" id="clear">Show all recipes</button></div>`;
 }
-$('#results').onclick = e => {
+results.onclick = e => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.id==='clear') return $('[data-tab=all]').click();
+  if (b.id==='clear') return allTab.click();
   const {fav,open} = b.dataset;
   if (fav) {
     if (favorites.has(fav)) favorites.delete(fav); else favorites.add(fav);
@@ -167,34 +175,34 @@ for (const type of ['tab','view']) {
   const buttons = document.querySelectorAll('[data-'+type+']');
   buttons.forEach(b => b.onclick = () => {
     buttons.forEach(other=>other.setAttribute('aria-pressed',String(other===b)));
-    if (type==='view') $('#results').className = b.dataset.view;
+    if (type==='view') results.className = b.dataset.view;
     else {
       tab = b.dataset.tab;
       $('h1').textContent = {all:'Recipe collection',favorites:'Favorites',drafts:'Local drafts'}[tab];
-      $('#search').value = '';
+      searchInput.value = '';
       setCategory('all');
     }
   });
 }
-$('#sort').insertAdjacentHTML('beforebegin','<span id="sortName">Name A–Z</span>');
-$('#sort').onchange = e => {
+sortSelect.insertAdjacentHTML('beforebegin','<span id="sortName">Name A–Z</span>');
+sortSelect.onchange = e => {
   $('#sortName').textContent = e.target.selectedOptions[0].textContent;
   render();
 };
-$('#search').oninput = render;
+searchInput.oninput = render;
 async function load() {
-  $('#refresh').disabled = true;
-  $('#count').textContent = 'Loading recipes…';
-  $('#results').replaceChildren();
+  refreshButton.disabled = true;
+  resultCount.textContent = 'Loading recipes…';
+  results.replaceChildren();
   try {
     recipes = await request('/recipes');
     render();
   } catch (err) {
-    $('#count').textContent = '';
-    $('#results').innerHTML = `<div class="empty">${esc(err.message)}<button class="primary" id="retry">Try again</button></div>`;
+    resultCount.textContent = '';
+    results.innerHTML = `<div class="empty">${esc(err.message)}<button class="primary" id="retry">Try again</button></div>`;
     $('#retry').onclick = load;
   } finally {
-    $('#refresh').disabled = false;
+    refreshButton.disabled = false;
   }
 }
 
@@ -267,19 +275,18 @@ function showPopup(title, content) {
   popup.showModal();
 }
 popup.onclose = () => { if (!popup.open) popup.replaceChildren(); };
-$('#refresh').onclick = load;
+refreshButton.onclick = load;
 recipe.onclose = () => {
   if (!recipe.open) recipe.replaceChildren();
 };
 
 function setAccess(value) {
   apiKey = value;
-  const account = $('#account');
-  account.classList.toggle('active', Boolean(apiKey));
-  account.title = apiKey ? 'Change or remove API key' : 'Enter API key';
-  account.setAttribute('aria-label',account.title);
+  accountButton.classList.toggle('active', Boolean(apiKey));
+  accountButton.title = apiKey ? 'Change or remove API key' : 'Enter API key';
+  accountButton.setAttribute('aria-label',accountButton.title);
   $('[data-tab=drafts]').hidden = !apiKey;
-  if (!apiKey && tab==='drafts') $('[data-tab=all]').click();
+  if (!apiKey && tab==='drafts') allTab.click();
   else if (recipes.length) render();
 }
 
@@ -293,22 +300,24 @@ function promptKey() {
         <button type="submit" class="primary end">${apiKey?'Replace key':'Enable editing'}</button>
       </div>
     </form>`);
-  $('#secret').focus();
+  const secret = $('#secret');
+  const forget = $('#forget');
+  secret.focus();
   $('#access').onsubmit = event => {
     event.preventDefault();
-    const value = $('#secret').value.trim();
+    const value = secret.value.trim();
     if (!value) return;
     setAccess(value);
-    $('#secret').value = '';
+    secret.value = '';
     popup.close();
-    if (editing) $('#error').textContent = 'Key replaced. Save again to retry.';
+    if (editing) editorError().textContent = 'Key replaced. Save again to retry.';
   };
-  if ($('#forget')) $('#forget').onclick = () => {
+  if (forget) forget.onclick = () => {
     setAccess('');
     popup.close();
   };
 }
-$('#account').onclick = promptKey;
+accountButton.onclick = promptKey;
 
 function field(title, path, value, type='text', required=false) {
   const attrs = `data-path="${path}" ${required?'required':''}`;
@@ -375,16 +384,20 @@ function editor() {
     ${field('Notes (one per line)','notes',draft.notes?.join('\n'),'textarea')}
     </div></fieldset></form>`;
   recipe.scrollTop = scroll;
-  $('#editor').oninput = editField;
-  $('#editor').onclick = editAction;
-  $('#editor').onsubmit = e => { e.preventDefault(); save(); };
+  const form = $('#editor');
+  form.oninput = editField;
+  form.onclick = editAction;
+  form.onsubmit = e => { e.preventDefault(); save(); };
   $('#cancel').onclick = cancel;
   $('#local').onclick = () => {
     try {
       storeDraft({data:draft,base:drafts.get(current.recipeId)?.base || current});
       detail('Draft saved in this browser. The live recipe is unchanged.');
-    } catch { $('#error').textContent = 'Browser storage is unavailable or full. Try smaller photos.'; }
+    } catch { editorError().textContent = 'Browser storage is unavailable or full. Try smaller photos.'; }
   };
+}
+function editorError() {
+  return recipe.querySelector('#error');
 }
 function editField({target:t}) {
   const {category,path} = t.dataset;
@@ -453,6 +466,7 @@ async function picker(item,index) {
     <label class="field"><input type="search" id="findPhoto" placeholder="Search photos" aria-label="Search photos"></label>
     <div class="library">Loading…</div>`);
   const library = $('.library'), error = $('#pickerError');
+  const photoSearch = $('#findPhoto');
   function select(id) {
     const ids = item.imageIds ||= [];
     if (ids.some((v,i)=>v===id && i!==Number(index))) {
@@ -483,13 +497,13 @@ async function picker(item,index) {
     if (!library.isConnected) return;
     images = new Map(list.map(img=>[img.imageId,img]));
     function filterImages() {
-      const term = $('#findPhoto').value.toLowerCase();
+      const term = photoSearch.value.toLowerCase();
       library.innerHTML = list.filter(img=>(img.altText||img.imageId).toLowerCase().includes(term)).map(img=>
         `<button data-image="${esc(img.imageId)}">${photo(img.imageId)}<span>${esc(img.altText||'Photo')}</span></button>`
       ).join('') || 'No photos found.';
     }
     filterImages();
-    $('#findPhoto').oninput = filterImages;
+    photoSearch.oninput = filterImages;
     library.onclick = e => {
       const b = e.target.closest('button');
       if (b) select(b.dataset.image);
@@ -552,21 +566,29 @@ async function save() {
   if (busy || !apiKey) return;
   const base = drafts.get(current.recipeId)?.base || current;
   const path = '/recipes/'+encodeURIComponent(current.recipeId);
-  const error = $('#error');
+  const error = editorError();
+  const fieldset = $('#editor fieldset');
+  const saveButton = $('#save');
   error.textContent = '';
   try {
     validate(draft);
     const fields = Object.keys(changes(base,draft));
-    if (!fields.length) throw Error('No changes to save.');
+    if (!fields.length) {
+      error.textContent = 'No changes to save.';
+      return;
+    }
     busy = true;
-    $('#editor fieldset').disabled = true;
-    $('#save').textContent = 'Saving…';
+    fieldset.disabled = true;
+    saveButton.textContent = 'Saving…';
     const latest = await request(path);
     const conflicts = fields.filter(f=>JSON.stringify(latest[f])!==JSON.stringify(base[f]));
     if (conflicts.length && !confirm('Someone changed '+conflicts.join(', ')+' since you started. Overwrite those fields?')) return;
     for (const item of [draft,...draft.steps]) await uploadPhotos(item);
     const updated = await request(path,'PATCH',changes(base,draft));
-    if (updated.recipeId!==current.recipeId) throw Error('Unexpected response. Reload to verify the save.');
+    if (updated.recipeId!==current.recipeId) {
+      error.textContent = 'Unexpected response. Reload to verify the save.';
+      return;
+    }
     recipes[recipes.indexOf(current)] = updated;
     current = updated;
     let note = 'Recipe saved to Apistry.';
@@ -591,8 +613,8 @@ async function save() {
   } finally {
     busy = false;
     if (editing) {
-      $('#editor fieldset').disabled = false;
-      $('#save').textContent = 'Save changes';
+      fieldset.disabled = false;
+      saveButton.textContent = 'Save changes';
     }
   }
 }
