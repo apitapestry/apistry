@@ -1,6 +1,8 @@
 'use strict';
 
-const API = 'https://api.apistry.net/v1';
+const API = window.location.protocol === 'file:'
+  ? 'http://localhost:3000/v1'
+  : 'https://api.apistry.net/v1';
 let apiKey = '';
 const $ = selector => document.querySelector(selector);
 const recipe = $('#recipe'), popup = $('#popup');

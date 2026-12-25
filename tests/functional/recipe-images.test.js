@@ -58,10 +58,23 @@ it.each(fixtures)('stores %s and exposes its metadata separately from the origin
     expect(unsupported.statusCode).toBe(406);
 });
 
+it.for([
+    ['default configuration', undefined, undefined],
+    ['SQLite via DB_CONN', 'sqlite://IN-MEMORY-DB', undefined],
+    ['SQLite via CONFIG', undefined, 'tests/fixtures/apistry-cli.config.yml']
+])('requires a Lambda database for %s', async ([_label, dbConnection, config], { onTestFinished }) => {
+    onTestFinished(() => vi.unstubAllEnvs());
+    vi.stubEnv('DB_CONN', dbConnection);
+    vi.stubEnv('CONFIG', config);
+
+    await expect(handler({}, {})).rejects.toThrow('Lambda requires a PostgreSQL or MongoDB connection.');
+});
+
 it.for(fixtures)('preserves %s through the Lambda proxy', async ([filename, type], { onTestFinished }) => {
     onTestFinished(() => vi.unstubAllEnvs());
     vi.stubEnv('CONTRACT', contract);
-    vi.stubEnv('DB_CONN', 'sqlite://IN-MEMORY-DB');
+    // Reuse the adapter initialized by the in-memory test harness.
+    vi.stubEnv('DB_CONN', 'postgresql://localhost/apistry');
     vi.stubEnv('LOG_LEVEL', 'silent');
     vi.stubEnv('CONFIG', undefined);
     vi.stubEnv('API_KEY', undefined);

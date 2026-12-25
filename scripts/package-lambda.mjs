@@ -13,15 +13,33 @@ await rm(stagingDir, { recursive: true, force: true });
 await mkdir(stagingDir, { recursive: true });
 
 await cp('dist', path.join(stagingDir, 'dist'), { recursive: true });
+await rm(path.join(stagingDir, 'dist', 'db', 'sqlite'), { recursive: true, force: true });
 await cp('docs-site/static/contracts', path.join(stagingDir, 'contracts'), { recursive: true });
 await copyFile('package.json', path.join(stagingDir, 'package.json'));
 await copyFile('package-lock.json', path.join(stagingDir, 'package-lock.json'));
 await writeFile(path.join(stagingDir, 'index.js'), "export { handler } from './dist/index.js';\n");
 
-execFileSync('npm', ['ci', '--omit=dev'], {
+// Install production dependencies and remove SQLite from the staged manifest and lockfile.
+execFileSync('npm', ['uninstall', 'better-sqlite3', '--omit=dev'], {
     cwd: stagingDir,
     stdio: 'inherit'
 });
+
+const modulesDir = path.join(stagingDir, 'node_modules');
+
+// Exclude development fixtures and browser bundles unused by the server's Node.js imports.
+const developmentPaths = [
+    'fastify/test',
+    'fastify/examples',
+    '@fastify/static/test',
+    '@fastify/static/example',
+    '@fastify/swagger-ui/node_modules/@fastify/static/test',
+    '@fastify/swagger-ui/node_modules/@fastify/static/example',
+    'pino/test',
+    'pino/benchmarks',
+    'libphonenumber-js/bundle'
+];
+await Promise.all(developmentPaths.map(target => rm(path.join(modulesDir, target), { recursive: true, force: true })));
 
 const entries = await readdir(stagingDir, { recursive: true, withFileTypes: true });
 const zip = new yazl.ZipFile();

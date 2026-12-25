@@ -34,6 +34,7 @@ cors:
   origins:
     - https://www.apistry.net
     - http://localhost:8080
+    - 'null' # Recipe page opened directly from a local file
 
 security:
   bearerToken: $API_KEY

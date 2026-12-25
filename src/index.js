@@ -7,7 +7,6 @@ import { loadConfigFile, loadDefaultConfig, mergeConfigs } from './utils/configL
 import {
     getContractPath,
     getCorsConfig,
-    getDbConnection,
     getLocalSitePath,
     getSecurityConfig,
     resolveEnvVarOrValue,
@@ -57,7 +56,7 @@ function getLambdaConfig() {
         contractPath: process.env.CONTRACT
             ? path.resolve(process.cwd(), process.env.CONTRACT)
             : getContractPath(mergedConfig.contracts),
-        dbConnection: getDbConnection(databaseConnection),
+        dbConnection: databaseConnection,
         logLevel: getLogLevel(process.env.LOG_LEVEL ?? mergedConfig.logging?.level),
         port,
         host,
@@ -84,8 +83,17 @@ function getLambdaConfig() {
 }
 
 function getLambdaDatabaseConnection(configConnection) {
-    return process.env.DB_CONN
+    const connection = process.env.DB_CONN
         ?? resolveEnvVarOrValue(configConnection);
+
+    if (!/^(?:postgres(?:ql)?|mongodb(?:\+srv)?):\/\//.test(connection)) {
+        throw new ConfigurationError(
+            {},
+            { message: 'Lambda requires a PostgreSQL or MongoDB connection. Set DB_CONN or database.connection in the CONFIG file.' }
+        );
+    }
+
+    return connection;
 }
 
 function getLambdaSecurityConfig(configSecurity) {
