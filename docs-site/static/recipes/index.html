@@ -30,13 +30,15 @@
   </div>
 </header>
 <main class="wrap">
+<div id="collection" aria-labelledby="collectionTitle">
   <div class="heading">
-    <h1>Family Recipes</h1>
+    <h1 id="collectionTitle" tabindex="-1">Family Recipes</h1>
     <label class="search"><i data-icon="search"></i><input id="search" type="search" aria-label="Search recipes" placeholder="Search recipes or ingredients…"></label>
   </div>
   <div id="filters" class="row"></div>
   <div class="toolbar row">
     <span id="count" role="status"></span>
+    <select id="submitter" aria-label="Filter by submitter"><option value="">All submitters</option></select>
     <label class="sort"><i data-icon="sort"></i>
       <select id="sort" aria-label="Sort recipes">
         <option value="asc">Name A–Z</option><option value="desc">Name Z–A</option>
@@ -49,8 +51,9 @@
     </div>
   </div>
   <section id="results" aria-label="Recipes"></section>
+</div>
+<section id="recipe" aria-label="Recipe details" hidden></section>
 </main>
-<dialog id="recipe" aria-labelledby="title"></dialog>
 <dialog id="popup" aria-labelledby="popupTitle"></dialog>
 <div id="toast" role="status" hidden></div>
 </body>

@@ -235,26 +235,30 @@ export function getCorsConfig(corsConfig) {
         );
     }
 
-    const enabled = corsConfig.enabled !== undefined ? Boolean(corsConfig.enabled) : true;
-
-    // Support the Fastify CORS origin forms this config layer exposes.
-    if (corsConfig.origins !== undefined) {
-        const isValidOrigins = typeof corsConfig.origins === 'string'
-            || corsConfig.origins === true
-            || (Array.isArray(corsConfig.origins) && corsConfig.origins.every(o => typeof o === 'string'));
-
-        if (!isValidOrigins) {
-            throw new ConfigurationError(
-                { origins: corsConfig.origins },
-                { message: 'Config "cors.origins" must be true, a string, or an array of origin strings' }
-            );
-        }
-        return { enabled, origins: corsConfig.origins };
+    const { enabled = true, origins = true } = corsConfig;
+    const isValidOrigins = typeof origins === 'string' || origins === true
+        || (Array.isArray(origins) && origins.every(origin => typeof origin === 'string'));
+    if (!isValidOrigins) {
+        throw new ConfigurationError(
+            { origins },
+            { message: 'Config "cors.origins" must be true, a string, or an array of origin strings' }
+        );
     }
 
-    // Default for start if cors object exists but no origins provided:
-    // be permissive unless explicitly disabled.
-    return { enabled, origins: true };
+    const options = { enabled: Boolean(enabled), origins };
+    for (const key of ['methods', 'allowedHeaders']) {
+        const values = corsConfig[key];
+        if (values === undefined) continue;
+        if (!Array.isArray(values) || values.some(value => typeof value !== 'string' || !value.trim())) {
+            throw new ConfigurationError(
+                {},
+                { message: `Config "cors.${key}" must be an array of non-empty strings` }
+            );
+        }
+        options[key] = values;
+    }
+
+    return options;
 }
 
 export function resolveEnvVarOrValue(val) {

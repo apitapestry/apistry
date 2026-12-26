@@ -22,6 +22,7 @@ paths:
         - $ref: '#/components/parameters/RecipeTitleQueryOptional'
         - $ref: '#/components/parameters/RecipeDescriptionQueryOptional'
         - $ref: '#/components/parameters/RecipeCategoryQueryOptional'
+        - $ref: '#/components/parameters/RecipeSubmittedByQueryOptional'
       responses:
         '200':
           description: Recipes ordered by title
@@ -369,6 +370,13 @@ components:
       schema:
         $ref: '#/components/schemas/RecipeCategory'
       example: breakfast
+    RecipeSubmittedByQueryOptional:
+      name: submittedBy
+      in: query
+      description: Match the whole submitter name. Use `*` for a case-insensitive wildcard search.
+      schema:
+        type: string
+        pattern: '\S'
     RecipeId:
       name: recipeId
       in: path
@@ -620,6 +628,11 @@ components:
           x-insert: uuid
         title:
           type: string
+        submittedBy:
+          description: Name of the person or organization that submitted this recipe.
+          type: string
+          pattern: '\S'
+          minLength: 1
         description:
           description: Short summary of the recipe.
           type: string
@@ -700,6 +713,8 @@ components:
       properties:
         title:
           $ref: '#/components/schemas/Recipe/properties/title'
+        submittedBy:
+          $ref: '#/components/schemas/Recipe/properties/submittedBy'
         description:
           $ref: '#/components/schemas/Recipe/properties/description'
         category:

@@ -11,10 +11,6 @@ paths:
       x-collection: recipes
       summary: List the recipes in the collection
       operationId: getRecipes
-      parameters:
-        - $ref: '#/components/parameters/RecipeTitleQueryOptional'
-        - $ref: '#/components/parameters/RecipeDescriptionQueryOptional'
-        - $ref: '#/components/parameters/RecipeCategoryQueryOptional'
 
       responses:
         '200':
@@ -340,6 +336,7 @@ components:
         - title
         - ingredients
         - steps
+        - submittedBy
       properties:
         recipeId:
           type: string
@@ -408,6 +405,14 @@ components:
             format: uuid
           minItems: 1
           uniqueItems: true
+        submittedBy:
+          description: Name of the person or organization that submitted this recipe.
+          type: string
+          pattern: '\S'
+          minLength: 1
+          x-query: optional
+          x-query-name-prefix: Recipe
+          x-query-pattern: "^[A-Za-z0-9 .,'’&!:;?()*/-]+$"
 
     RecipeUpdate:
       type: object
@@ -416,6 +421,8 @@ components:
       properties:
         title:
           $ref: '#/components/schemas/Recipe/properties/title'
+        submittedBy:
+          $ref: '#/components/schemas/Recipe/properties/submittedBy'
         description:
           $ref: '#/components/schemas/Recipe/properties/description'
         category:
