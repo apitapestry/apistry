@@ -19,19 +19,36 @@ paths:
       summary: List the recipes in the collection
       operationId: getRecipes
       parameters:
+        - $ref: '#/components/parameters/LimitQueryOptional'
+        - $ref: '#/components/parameters/OffsetQueryOptional'
+        - $ref: '#/components/parameters/OrderQueryOptional'
         - $ref: '#/components/parameters/RecipeTitleQueryOptional'
         - $ref: '#/components/parameters/RecipeDescriptionQueryOptional'
-        - $ref: '#/components/parameters/RecipeCategoryQueryOptional'
         - $ref: '#/components/parameters/RecipeSubmittedByQueryOptional'
       responses:
         '200':
           description: Recipes ordered by title
+          headers:
+            Content-Range:
+              $ref: '#/components/headers/Content-Range'
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Recipe'
+                type: object
+                properties:
+                  contentRange:
+                    description: The range of items returned and total count
+                    type: string
+                    x-format: items {start}-{end}/{total}
+                    example: items 0-24/100
+                    x-ignore-merge: true
+                  results:
+                    description: The list of recipes
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Recipe'
+                    minItems: 0
+                    maxItems: 50
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -370,13 +387,6 @@ components:
       schema:
         $ref: '#/components/schemas/RecipeCategory'
       example: breakfast
-    RecipeSubmittedByQueryOptional:
-      name: submittedBy
-      in: query
-      description: Match the whole submitter name. Use `*` for a case-insensitive wildcard search.
-      schema:
-        type: string
-        pattern: '\S'
     RecipeId:
       name: recipeId
       in: path
@@ -402,7 +412,50 @@ components:
       schema:
         type: string
         format: uuid
+    LimitQueryOptional:
+      description: Specifies the number(limit) of results to provide in a single response.
+      in: query
+      name: limit
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 50
+        default: 20
+        x-ignore-merge: true
+    OffsetQueryOptional:
+      description: Specify the page offset this request is to provide.
+      in: query
+      name: offset
+      schema:
+        type: integer
+        default: 0
+        minimum: 0
+        x-ignore-merge: true
+    OrderQueryOptional:
+      name: order
+      in: query
+      description: Sort order for the results (e.g., order=price.asc or order=year.desc)
+      required: false
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9_]+\.(asc|desc)$
+        x-ignore-merge: true
+      example: price.asc
+    RecipeSubmittedByQueryOptional:
+      name: submittedBy
+      in: query
+      required: false
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9 .,'’&!:;?()*/-]+$
+      description: Name of the person or organization that submitted this recipe.
   schemas:
+    ContentRange:
+      description: The range of items returned and total count
+      type: string
+      x-format: items {start}-{end}/{total}
+      example: items 0-24/100
+      x-ignore-merge: true
     Duration:
       type: object
       required:
@@ -619,6 +672,7 @@ components:
         - title
         - ingredients
         - steps
+        - submittedBy
       properties:
         recipeId:
           type: string
@@ -628,11 +682,6 @@ components:
           x-insert: uuid
         title:
           type: string
-        submittedBy:
-          description: Name of the person or organization that submitted this recipe.
-          type: string
-          pattern: '\S'
-          minLength: 1
         description:
           description: Short summary of the recipe.
           type: string
@@ -688,6 +737,11 @@ components:
             format: uuid
           minItems: 1
           uniqueItems: true
+        submittedBy:
+          description: Name of the person or organization that submitted this recipe.
+          type: string
+          pattern: \S
+          minLength: 1
       additionalProperties: false
     RecipeCategory:
       type: string
@@ -720,11 +774,11 @@ components:
         category:
           $ref: '#/components/schemas/Recipe/properties/category'
         yield:
-          $ref: '#/components/schemas/Recipe/properties/yield'
+          $ref: '#/components/schemas/Measurement'
         ingredients:
           $ref: '#/components/schemas/Recipe/properties/ingredients'
         totalDuration:
-          $ref: '#/components/schemas/Recipe/properties/totalDuration'
+          $ref: '#/components/schemas/Duration'
         phases:
           $ref: '#/components/schemas/Recipe/properties/phases'
         steps:
@@ -904,6 +958,12 @@ components:
           - instruction: Cook on **low for 5–6 hours** or **high for 3 hours**.
             phaseName: Cook
           - instruction: Shred with forks and stir back into the juices. Use in tacos, burritos, salads or nachos.
+  headers:
+    Content-Range:
+      description: The range of items returned and total count
+      schema:
+        $ref: '#/components/schemas/ContentRange'
+      x-ignore-merge: true
   securitySchemes:
     apiKey:
       type: apiKey

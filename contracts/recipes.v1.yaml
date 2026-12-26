@@ -12,15 +12,31 @@ paths:
       summary: List the recipes in the collection
       operationId: getRecipes
 
+      parameters:
+        - $ref: './global/global.models.yaml#/components/parameters/LimitQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OffsetQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OrderQueryOptional'
+
       responses:
         '200':
           description: Recipes ordered by title
+          headers:
+            Content-Range:
+              $ref: './global/global.models.yaml#/components/headers/Content-Range'
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Recipe'
+                type: object
+                properties:
+                  contentRange:
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
+                  results:
+                    description: The list of recipes
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Recipe'
+                    minItems: 0
+                    maxItems: 50
 
     post:
       tags: [Recipes]
