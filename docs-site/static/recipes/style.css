@@ -33,6 +33,7 @@ h1{font-size:clamp(36px,4vw,54px);font-weight:500}
 #filters button,.more{font-size:14px;white-space:nowrap}
 #filters button:hover,.outline:hover,.more:hover{border-color:var(--green)}
 .toolbar{min-height:79px;gap:8px 20px;padding:10px 0;font-size:14px;flex-wrap:wrap}
+.submitter{display:flex;align-items:center;gap:8px;white-space:nowrap}
 #submitter{max-width:min(100%,220px);padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:white}
 #count,.muted,.meta,small{color:var(--muted)}
 .sort,.more{position:relative;gap:7px;display:flex;align-items:center;font-weight:550}
@@ -42,6 +43,11 @@ h1{font-size:clamp(36px,4vw,54px);font-weight:500}
 .toggle button,.square,.heart{height:34px;width:36px;border-radius:7px;color:var(--muted);flex:none}
 .toggle [aria-pressed=true],.square:hover{background:var(--sage);color:var(--green)}
 #results,.library{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 22px;margin-bottom:60px}
+#results{margin-bottom:26px}
+.pagination{justify-content:center;flex-wrap:wrap;margin-bottom:60px;font-size:14px}
+.pagination label{display:flex;align-items:center;gap:6px}
+.pagination input,.pagination select{border:1px solid var(--line);border-radius:8px;background:white;padding:6px}
+.pagination input{width:5ch}
 .card{background:white;border-radius:17px;overflow:hidden;position:relative;box-shadow:0 2px 6px #2c341a09,0 0 0 1px #253b2310;transition:transform .2s}
 .card:hover{transform:translateY(-3px);box-shadow:0 6px 16px #253b2314}
 .open{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;text-align:left;gap:0;width:100%;height:100%;font-size:14px;font-weight:400;text-decoration:none;color:inherit}

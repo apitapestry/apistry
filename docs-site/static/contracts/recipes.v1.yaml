@@ -24,6 +24,7 @@ paths:
         - $ref: '#/components/parameters/OrderQueryOptional'
         - $ref: '#/components/parameters/RecipeTitleQueryOptional'
         - $ref: '#/components/parameters/RecipeDescriptionQueryOptional'
+        - $ref: '#/components/parameters/RecipeCategoryQueryOptional'
         - $ref: '#/components/parameters/RecipeSubmittedByQueryOptional'
       responses:
         '200':
@@ -214,15 +215,33 @@ paths:
       operationId: getImages
       parameters:
         - $ref: '#/components/parameters/AltTextQueryOptional'
+        - $ref: '#/components/parameters/LimitQueryOptional'
+        - $ref: '#/components/parameters/OffsetQueryOptional'
+        - $ref: '#/components/parameters/OrderQueryOptional'
       responses:
         '200':
           description: Matching image metadata, or an empty array if no images match
+          headers:
+            Content-Range:
+              $ref: '#/components/headers/Content-Range'
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Image'
+                type: object
+                properties:
+                  contentRange:
+                    description: The range of items returned and total count
+                    type: string
+                    x-format: items {start}-{end}/{total}
+                    example: items 0-24/100
+                    x-ignore-merge: true
+                  results:
+                    description: The list of images
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Image'
+                    minItems: 0
+                    maxItems: 50
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -383,10 +402,11 @@ components:
     RecipeCategoryQueryOptional:
       name: category
       in: query
-      description: Return recipes that include this category.
+      required: false
       schema:
-        $ref: '#/components/schemas/RecipeCategory'
-      example: breakfast
+        type: string
+        pattern: ^[A-Za-z0-9 .,'’&!:;?()*/-]+$
+      description: One or more meal or course categories for this recipe.
     RecipeId:
       name: recipeId
       in: path

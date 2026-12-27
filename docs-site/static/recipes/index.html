@@ -38,7 +38,13 @@
   <div id="filters" class="row"></div>
   <div class="toolbar row">
     <span id="count" role="status"></span>
-    <select id="submitter" aria-label="Filter by submitter"><option value="">All submitters</option></select>
+    <label class="submitter">Submitter
+      <select id="submitter">
+        <option value="">All</option>
+        <option value="usherFam">usherFam</option>
+        <option value="jMolitor">jMolitor</option>
+      </select>
+    </label>
     <label class="sort"><i data-icon="sort"></i>
       <select id="sort" aria-label="Sort recipes">
         <option value="asc">Name A–Z</option><option value="desc">Name Z–A</option>
@@ -51,6 +57,12 @@
     </div>
   </div>
   <section id="results" aria-label="Recipes"></section>
+  <div class="pagination row" id="pagination" role="navigation" aria-label="Recipe pages" hidden>
+    <button type="button" class="outline" id="previousPage">Previous</button>
+    <label>Page <input type="number" id="pageNumber" min="1" value="1"> of <span id="pageCount"></span></label>
+    <button type="button" class="outline" id="nextPage">Next</button>
+    <label>Per page <select id="pageSize"><option>25</option><option>50</option><option>100</option></select></label>
+  </div>
 </div>
 <section id="recipe" aria-label="Recipe details" hidden></section>
 </main>
