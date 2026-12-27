@@ -1,13 +1,26 @@
 'use strict';
 
-const API = 'https://api.apistry.net/v1';
+const API = window.location.protocol === 'file:'
+  ? 'http://localhost:3000/v1'
+  : 'https://api.apistry.net/v1';
 let apiKey = '';
 const $ = selector => document.querySelector(selector);
 const recipe = $('#recipe'), popup = $('#popup');
+const collection = $('#collection');
+const collectionTitle = $('#collectionTitle');
+const siteTitle = document.title;
+const backToRecipes = '<a class="outline back" href="#">Back to recipes</a>';
 const toast = $('#toast');
 const filterBar = $('#filters');
 const searchInput = $('#search');
+const submitterSelect = $('#submitter');
 const sortSelect = $('#sort');
+const pagination = $('#pagination');
+const previousPage = $('#previousPage');
+const nextPage = $('#nextPage');
+const pageNumber = $('#pageNumber');
+const pageCount = $('#pageCount');
+const pageSize = $('#pageSize');
 const resultCount = $('#count');
 const results = $('#results');
 const refreshButton = $('#refresh');
@@ -39,8 +52,11 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;',
 const prose = text => esc(text).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 const categories = {all:'All recipes',main:'Main dishes',breakfast:'Breakfast',sides:'Sides',breads:'Breads',desserts:'Desserts',appetizers:'Appetizers',brunch:'Brunch',drinks:'Drinks',salads:'Salads',sandwiches:'Sandwiches',sauces:'Sauces',seasonings:'Seasonings',snacks:'Snacks','soups-and-stews':'Soups & stews'};
 const label = r => (r.category || []).map(c => esc(categories[c] || c)).join(' · ') || 'Uncategorized';
-let recipes = [], tab = 'all', category = 'all', editing = false, busy = false;
+const API_PAGE_LIMIT = 50;
+let tab = 'all', category = 'all', editing = false, busy = false;
 let current, draft, images = new Map(), timer;
+let currentHash, collectionScroll = 0, collectionLoaded = false, recipeLoad = 0;
+let page = 1, collectionLoad = 0, searchTimer, searchIndex;
 
 function read(name, fallback) {
   try { return JSON.parse(localStorage.getItem('thyme.'+name)) ?? fallback; }
@@ -57,7 +73,7 @@ function message(text) {
   timer = setTimeout(() => toast.hidden = true, 3500);
 }
 
-async function request(path, method='GET', body) {
+async function request(path, method='GET', body, signal) {
   /** @type {Record<string, string>} */
   const headers = {};
   if (method !== 'GET') {
@@ -70,8 +86,10 @@ async function request(path, method='GET', body) {
   }
   let res;
   try {
-    res = await fetch(API+path,{method, headers, body, redirect:'error', cache:'no-store', signal:AbortSignal.timeout(45000)});
+    const timeout = AbortSignal.timeout(45000);
+    res = await fetch(API+path,{method, headers, body, redirect:'error', cache:'no-store', signal:signal ? AbortSignal.any([signal, timeout]) : timeout});
   } catch {
+    if (signal?.aborted) throw signal.reason;
     throw Error('Could not reach Apistry. Check your connection and the API’s browser permissions (CORS).');
   }
   if ([401,403].includes(res.status) && method !== 'GET') {
@@ -80,9 +98,9 @@ async function request(path, method='GET', body) {
   if (res.status === 413) throw Error('This photo is too large for Apistry. Try a smaller file.');
   if (!res.ok) {
     const error = await res.json().catch(() => null);
-    throw Error(`Apistry returned ${res.status}. ${error?.message || 'Check your changes and try again.'}`);
+    throw new Error(`Apistry returned ${res.status}. ${error?.message || 'Check your changes and try again.'}`, {cause:res.status});
   }
-  return res.json();
+  return res.status === 204 ? null : res.json();
 }
 
 const filename = /^[a-z0-9_-]+\.(?:jpe?g|png)$/i;
@@ -116,7 +134,7 @@ function filters() {
 function setCategory(c) {
   category = c;
   filters();
-  render();
+  load(1);
 }
 filterBar.onclick = e => {
   const btn = e.target.closest('button');
@@ -124,29 +142,17 @@ filterBar.onclick = e => {
 };
 filterBar.onchange = e => setCategory(e.target.value);
 
-function render() {
-  const search = searchInput.value.toLowerCase().trim().split(/\s+/);
-  const rows = recipes.map(displayed).filter(r => {
-    if (tab==='favorites' && !favorites.has(r.recipeId)) return false;
-    if (tab==='drafts' && !drafts.has(r.recipeId)) return false;
-    if (category!=='all' && !r.category?.includes(category)) return false;
-    const words = [r.title,r.description,label(r),...r.ingredients.map(i=>i.description)].join(' ').toLowerCase();
-    return search.every(w => words.includes(w));
-  });
-  rows.sort((a,b) => {
-    if (['steps','ingredients'].includes(sortSelect.value)) return a[sortSelect.value].length-b[sortSelect.value].length;
-    return a.title.localeCompare(b.title)*(sortSelect.value==='desc'?-1:1);
-  });
-  resultCount.textContent = rows.length+' recipe'+(rows.length===1?'':'s');
+function render(rows, total, offset) {
+  resultCount.textContent = rows.length ? `${offset + 1}–${offset + rows.length} of ${total} recipes` : '0 recipes';
   results.innerHTML = rows.map(r => `<article class="card">
-    <button class="open" data-open="${esc(r.recipeId)}">
-      ${photo(r.imageIds?.[0],r.title)}
+    <a class="open" href="#recipe=${encodeURIComponent(r.recipeId)}">
+      ${photo(r.coverImageId,r.title)}
       <span class="copy">
         <span class="tag">${hasDraft(r)?'Draft · ':''}${label(r)}</span>
         <h3>${esc(r.title)}</h3>
-        <span class="meta">${icon('ingredients',16)}${r.ingredients.length} ingredients <b></b> ${icon('steps',15)}${r.steps.length} steps</span>
+        <span class="meta">${icon('ingredients',16)}${r.ingredients.length} ingredients <b></b> ${icon('steps',15)}${r.stepCount} steps</span>
       </span>
-    </button>
+    </a>
     <button class="heart" aria-label="Favorite ${esc(r.title)}" aria-pressed="${favorites.has(r.recipeId)}" data-fav="${esc(r.recipeId)}">${icon('heart',19)}</button>
   </article>`).join('') || `<div class="empty"><h3>${tab==='favorites'&&!favorites.size?'Tap a heart to save a favorite':tab==='drafts'&&!drafts.size?'No local drafts yet':'No matching recipes'}</h3><button class="outline" id="clear">Show all recipes</button></div>`;
 }
@@ -154,17 +160,13 @@ results.onclick = e => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.id==='clear') return allTab.click();
-  const {fav,open} = b.dataset;
+  const {fav} = b.dataset;
   if (fav) {
     if (favorites.has(fav)) favorites.delete(fav); else favorites.add(fav);
     try { localStorage.setItem('thyme.favorites',JSON.stringify([...favorites])); }
     catch { message('Favorites are only available in this tab.'); }
     b.setAttribute('aria-pressed',favorites.has(fav));
-    if (tab==='favorites') render();
-  } else if (open) {
-    current = recipes.find(r=>r.recipeId===open);
-    detail();
-    recipe.showModal();
+    if (tab==='favorites') load();
   }
 };
 /** @type {NodeListOf<HTMLElement>} */
@@ -174,12 +176,19 @@ for (const type of ['tab','view']) {
   /** @type {NodeListOf<HTMLButtonElement>} */
   const buttons = document.querySelectorAll('[data-'+type+']');
   buttons.forEach(b => b.onclick = () => {
+    if (type==='tab' && !recipe.hidden) {
+      if (!canLeaveRecipe()) return;
+      editing = false;
+      window.location.hash = '';
+      showLocation();
+    }
     buttons.forEach(other=>other.setAttribute('aria-pressed',String(other===b)));
     if (type==='view') results.className = b.dataset.view;
     else {
       tab = b.dataset.tab;
-      $('h1').textContent = {all:'Recipe collection',favorites:'Favorites',drafts:'Local drafts'}[tab];
+      collectionTitle.textContent = {all:'Recipe collection',favorites:'Favorites',drafts:'Local drafts'}[tab];
       searchInput.value = '';
+      submitterSelect.value = '';
       setCategory('all');
     }
   });
@@ -187,22 +196,219 @@ for (const type of ['tab','view']) {
 sortSelect.insertAdjacentHTML('beforebegin','<span id="sortName">Name A–Z</span>');
 sortSelect.onchange = e => {
   $('#sortName').textContent = e.target.selectedOptions[0].textContent;
-  render();
+  load(1);
 };
-searchInput.oninput = render;
-async function load() {
+searchInput.oninput = () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => load(1), 250);
+};
+submitterSelect.onchange = () => load(1);
+pageSize.onchange = () => load(1, true);
+previousPage.onclick = () => load(page - 1, true);
+nextPage.onclick = () => load(page + 1, true);
+pageNumber.onchange = () => load(Math.max(1, Math.min(Number(pageNumber.max), Number(pageNumber.value) || 1)), true);
+
+function recipeCard(r) {
+  return {
+    recipeId:r.recipeId, title:r.title, description:r.description, category:r.category, submittedBy:r.submittedBy,
+    coverImageId:r.imageIds?.[0], ingredients:(r.ingredients || []).map(item => item.description), stepCount:r.steps?.length ?? 0
+  };
+}
+
+async function fetchRecipePage(query, offset, limit, order, signal) {
+  const params = new URLSearchParams({...query, limit:String(limit), offset:String(offset), order});
+  const data = await request('/recipes?'+params, 'GET', undefined, signal);
+  const range = /^items \d+-\d+\/(\d+)$/.exec(data?.contentRange);
+  if (!Array.isArray(data?.results) || (data.results.length && !range)) {
+    throw Error('The server did not return a recipe page. Check that Apistry is using the paging contract.');
+  }
+  return {rows:data.results.map(recipeCard), total:range ? Number(range[1]) : offset};
+}
+
+function invalidateSearchIndex() {
+  searchIndex?.controller.abort();
+  searchIndex = undefined;
+}
+
+function getSearchIndex(query) {
+  const key = JSON.stringify(query);
+  if (searchIndex?.key === key) return searchIndex.promise;
+  invalidateSearchIndex();
+  const controller = new AbortController();
+  const cache = {key, controller, loaded:false, promise:scanRecipePages(query, controller.signal)};
+  searchIndex = cache;
+  cache.promise.then(() => { cache.loaded = true; }, () => {
+    if (searchIndex === cache) searchIndex = undefined;
+  });
+  return cache.promise;
+}
+
+async function scanRecipePages(query, signal) {
+  const order = 'recipeId.asc';
+  const {rows,total} = await fetchRecipePage(query, 0, API_PAGE_LIMIT, order, signal);
+  for (let offset = API_PAGE_LIMIT; offset < total; offset += API_PAGE_LIMIT * 4) {
+    const batch = [];
+    for (let start = offset; start < Math.min(total, offset + API_PAGE_LIMIT * 4); start += API_PAGE_LIMIT) {
+      batch.push(fetchRecipePage(query, start, API_PAGE_LIMIT, order, signal));
+    }
+    for (const result of await Promise.all(batch)) rows.push(...result.rows);
+  }
+  return rows;
+}
+
+async function favoriteCards(ids) {
+  const cards = [];
+  for (let start = 0; start < ids.length; start += 8) {
+    const batch = await Promise.all(ids.slice(start,start+8).map(async id => {
+      try {
+        return recipeCard(await request('/recipes/'+encodeURIComponent(id)));
+      } catch (err) {
+        if (err.cause !== 404) throw err;
+        return null;
+      }
+    }));
+    cards.push(...batch.filter(Boolean));
+  }
+  return cards;
+}
+
+async function collectionPage(offset, size) {
+  const search = searchInput.value.toLowerCase().trim();
+  const submitter = submitterSelect.value.trim();
+  const sort = sortSelect.value;
+  const selectedCategory = category;
+  const arraySort = sort==='ingredients' || sort==='steps';
+  const query = {};
+  if (selectedCategory !== 'all') query.category = selectedCategory;
+  if (submitter) query.submittedBy = 'eq.'+submitter;
+
+  if (tab==='all' && !search && !arraySort) {
+    if (searchIndex && !searchIndex.loaded) invalidateSearchIndex();
+    const order = `title.${sort}`;
+    const first = await fetchRecipePage(query, offset, Math.min(size, API_PAGE_LIMIT), order);
+    if (offset && !first.rows.length) {
+      return { rows:[], total:(await fetchRecipePage(query, 0, 1, order)).total };
+    }
+    if (size > API_PAGE_LIMIT && first.rows.length === API_PAGE_LIMIT && offset + API_PAGE_LIMIT < first.total) {
+      const second = await fetchRecipePage(query, offset + API_PAGE_LIMIT, size - API_PAGE_LIMIT, order);
+      first.rows.push(...second.rows);
+    }
+    first.rows = first.rows.map(row => hasDraft(row) ? recipeCard(displayed(row)) : row);
+    return first;
+  }
+
+  // The API cannot search ingredient text or order by array length. Only those collection views need the index.
+  if (tab!=='all' && searchIndex && !searchIndex.loaded) invalidateSearchIndex();
+  const cards = tab==='drafts' ? [...drafts.values()].map(entry => recipeCard(entry.data))
+    : tab==='favorites' ? await favoriteCards([...favorites]) : await getSearchIndex(query);
+  const terms = search.split(/\s+/);
+  const rows = cards.map(row => hasDraft(row) ? recipeCard(displayed(row)) : row).filter(row => {
+    if (selectedCategory!=='all' && !row.category?.includes(selectedCategory)) return false;
+    if (submitter && row.submittedBy!==submitter) return false;
+    const words = [row.title,row.description,label(row),...row.ingredients].join(' ').toLowerCase();
+    return terms.every(term => words.includes(term));
+  });
+  rows.sort((a,b) => {
+    const lengthOrder = sort==='ingredients' ? a.ingredients.length-b.ingredients.length
+      : sort==='steps' ? a.stepCount-b.stepCount : 0;
+    return lengthOrder || a.title.localeCompare(b.title)*(sort==='desc'?-1:1) || a.recipeId.localeCompare(b.recipeId);
+  });
+  return {rows:rows.slice(offset,offset+size), total:rows.length};
+}
+
+async function load(requestedPage=page, scroll=false) {
+  clearTimeout(searchTimer);
+  const requestId = ++collectionLoad;
+  const size = Number(pageSize.value);
+  const offset = (requestedPage - 1) * size;
   refreshButton.disabled = true;
   resultCount.textContent = 'Loading recipes…';
   results.replaceChildren();
+  previousPage.disabled = nextPage.disabled = pageNumber.disabled = true;
   try {
-    recipes = await request('/recipes');
-    render();
+    const {rows,total} = await collectionPage(offset, size);
+    if (requestId !== collectionLoad) return;
+    const lastPage = Math.max(1, Math.ceil(total / size));
+    if (requestedPage > lastPage) return load(lastPage, scroll);
+    page = requestedPage;
+    collectionLoaded = true;
+    pagination.hidden = false;
+    pageNumber.value = String(page);
+    pageNumber.max = String(lastPage);
+    pageNumber.disabled = lastPage===1;
+    pageCount.textContent = String(lastPage);
+    previousPage.disabled = page===1;
+    nextPage.disabled = page===lastPage;
+    render(rows, total, offset);
+    if (scroll && recipe.hidden) collectionTitle.scrollIntoView();
   } catch (err) {
+    if (requestId !== collectionLoad) return;
+    pagination.hidden = true;
     resultCount.textContent = '';
     results.innerHTML = `<div class="empty">${esc(err.message)}<button class="primary" id="retry">Try again</button></div>`;
-    $('#retry').onclick = load;
+    $('#retry').onclick = () => load(requestedPage, scroll);
   } finally {
-    refreshButton.disabled = false;
+    if (requestId === collectionLoad && recipe.hidden) refreshButton.disabled = false;
+  }
+}
+
+function recipeIdFromHash() {
+  return new URLSearchParams(window.location.hash.slice(1)).get('recipe');
+}
+
+function showLocation() {
+  const hash = window.location.hash;
+  if (hash === currentHash) return;
+  if (!canLeaveRecipe()) {
+    window.history.pushState(null, '', currentHash || '#');
+    return;
+  }
+  currentHash = hash;
+
+  const recipeId = recipeIdFromHash();
+  if (recipeId) {
+    if (recipe.hidden) collectionScroll = window.scrollY;
+    collection.hidden = true;
+    recipe.hidden = false;
+    loadRecipe(recipeId);
+  } else {
+    if (!recipe.hidden) {
+      recipeLoad++;
+      current = undefined;
+      editing = false;
+      document.title = siteTitle;
+      recipe.hidden = true;
+      recipe.replaceChildren();
+      collection.hidden = false;
+      refreshButton.disabled = false;
+      collectionTitle.focus({preventScroll:true});
+      window.scrollTo(0, collectionScroll);
+    }
+    if (!collectionLoaded) load();
+  }
+}
+
+async function loadRecipe(recipeId) {
+  const requestId = ++recipeLoad;
+  current = undefined;
+  editing = false;
+  document.title = siteTitle;
+  refreshButton.disabled = true;
+  recipe.innerHTML = `<div class="actions row">${backToRecipes}</div><p class="pad" role="status">Loading recipe…</p>`;
+  window.scrollTo(0, 0);
+  try {
+    const loaded = await request('/recipes/'+encodeURIComponent(recipeId));
+    if (requestId !== recipeLoad) return;
+    current = loaded;
+    detail();
+    recipe.querySelector('#title').focus({preventScroll:true});
+  } catch (err) {
+    if (requestId !== recipeLoad) return;
+    recipe.innerHTML = `<div class="actions row">${backToRecipes}</div>
+      <div class="empty"><p role="alert">${esc(err.message)}</p><button class="primary" id="retryRecipe">Try again</button></div>`;
+    $('#retryRecipe').onclick = () => loadRecipe(recipeId);
+  } finally {
+    if (requestId === recipeLoad) refreshButton.disabled = false;
   }
 }
 
@@ -219,8 +425,10 @@ function detail(notice='') {
   editing = false;
   const r = displayed(current);
   const local = hasDraft(r);
+  document.title = r.title+' · Thyme';
   recipe.innerHTML = `<div class="actions row">
-    ${action('close','Close','id="close"')}
+    ${backToRecipes}
+    <button type="button" class="outline" id="printRecipe">Print recipe</button>
     ${local?'<button id="discard">Discard draft</button>':''}
     ${apiKey ? `<button class="primary end" id="edit">${icon('edit')}${local?'Edit draft':'Edit recipe'}</button>` : ''}</div>
     ${notice?`<div class="notice" role="status">${esc(notice)}</div>`:''}
@@ -228,7 +436,8 @@ function detail(notice='') {
       <div><div id="cover">${photo(r.imageIds?.[0],r.title)}</div>
       ${r.imageIds?.length>1?`<div class="thumbs row">${thumbs(r)}</div>`:''}</div>
       <div><span class="tag">${local?'Local draft · ':''}${label(r)}</span>
-      <h2 id="title">${esc(r.title)}</h2>${r.description?`<p>${prose(r.description)}</p>`:''}
+      <h1 id="title" tabindex="-1">${esc(r.title)}</h1>
+      ${r.description?`<p>${prose(r.description)}</p>`:''}
       ${r.yield?`<div><strong>Yield</strong> · ${esc(r.yield.displayValue)}</div>`:''}
       ${r.totalDuration?`<div><strong>Total</strong> · ${esc(r.totalDuration.minutes)}${r.totalDuration.maximumMinutes?'–'+esc(r.totalDuration.maximumMinutes):''} minutes</div>`:''}
       ${(r.phases||[]).map(p=>`<div><strong>${esc(p.name)}</strong> · ${esc(p.description)}</div>`).join('')}</div>
@@ -246,14 +455,15 @@ function detail(notice='') {
           return /^https?:\/\//i.test(s.href)?`<p><a target="_blank" rel="noopener noreferrer" href="${esc(s.href)}">${name}</a></p>`:name;
         }).join(''):''}
       </section>
-    </div>`;
-  recipe.scrollTop = 0;
-  $('#close').onclick = () => recipe.close();
+    </div>
+    ${r.submittedBy?`<footer class="pad recipe-credit"><small>Submitted by: ${esc(r.submittedBy)}</small></footer>`:''}`;
+  window.scrollTo(0, 0);
+  $('#printRecipe').onclick = () => window.print();
   if (apiKey) $('#edit').onclick = () => {
     draft = structuredClone(r);
     editing = true;
     editor();
-    recipe.scrollTop = 0;
+    window.scrollTo(0, 0);
   };
   if (local) $('#discard').onclick = () => {
     if (confirm('Discard this local draft and return to the published recipe?')) {
@@ -275,9 +485,12 @@ function showPopup(title, content) {
   popup.showModal();
 }
 popup.onclose = () => { if (!popup.open) popup.replaceChildren(); };
-refreshButton.onclick = load;
-recipe.onclose = () => {
-  if (!recipe.open) recipe.replaceChildren();
+refreshButton.onclick = () => {
+  if (recipe.hidden) {
+    invalidateSearchIndex();
+    load();
+  }
+  else if (canLeaveRecipe()) loadRecipe(recipeIdFromHash());
 };
 
 function setAccess(value) {
@@ -287,7 +500,11 @@ function setAccess(value) {
   accountButton.setAttribute('aria-label',accountButton.title);
   $('[data-tab=drafts]').hidden = !apiKey;
   if (!apiKey && tab==='drafts') allTab.click();
-  else if (recipes.length) render();
+  else {
+    collectionLoaded = false;
+    if (recipe.hidden) load();
+  }
+  if (current && !recipe.hidden && !editing) detail();
 }
 
 function promptKey() {
@@ -363,16 +580,18 @@ function entries(name) {
   }).join('')+`<button class="outline add" data-add="${name}" type="button">${icon('plus')}Add ${noun}</button>`;
 }
 function editor() {
-  const scroll = recipe.scrollTop;
+  const scroll = window.scrollY;
   recipe.innerHTML = `<form id="editor"><fieldset>
     <div class="actions row">
       <button type="button" id="cancel">Cancel</button>
+      <button type="button" class="outline danger" id="deleteRecipe">Delete recipe</button>
       <button type="button" class="outline end" id="local">Save draft</button>
       <button class="primary" id="save">Save changes</button>
       <p role="alert" class="error" id="error"></p>
     </div>
-    <div class="pad"><h2 id="title">Edit recipe</h2>
+    <div class="pad"><h1 id="title">Edit recipe</h1>
     ${field('Title','title',draft.title,'text',true)}
+    ${field('Submitted by','submittedBy',draft.submittedBy,'text',Boolean(current.submittedBy))}
     ${field('Description','description',draft.description,'textarea')}
     <h3>Photos</h3><small>The first photo is the cover. Removing a photo leaves it in the library.</small>
     ${photos(draft,'cover')}
@@ -383,12 +602,15 @@ function editor() {
     ${entries('ingredients')}<h3>Instructions</h3>${entries('steps')}
     ${field('Notes (one per line)','notes',draft.notes?.join('\n'),'textarea')}
     </div></fieldset></form>`;
-  recipe.scrollTop = scroll;
+  window.scrollTo(0, scroll);
   const form = $('#editor');
+  const fieldset = form.querySelector('fieldset');
+  const deleteButton = $('#deleteRecipe');
   form.oninput = editField;
   form.onclick = editAction;
-  form.onsubmit = e => { e.preventDefault(); save(); };
+  form.onsubmit = e => { e.preventDefault(); save(fieldset); };
   $('#cancel').onclick = cancel;
+  deleteButton.onclick = () => deleteRecipe(fieldset, deleteButton);
   $('#local').onclick = () => {
     try {
       storeDraft({data:draft,base:drafts.get(current.recipeId)?.base || current});
@@ -398,6 +620,16 @@ function editor() {
 }
 function editorError() {
   return recipe.querySelector('#error');
+}
+function showEditorRequestError(error, err) {
+  error.textContent = err.message;
+  if (err.cause==='access') {
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.textContent = 'Change API key';
+    retry.onclick = promptKey;
+    error.append(retry);
+  }
 }
 function editField({target:t}) {
   const {category,path} = t.dataset;
@@ -441,17 +673,20 @@ function editAction(e) {
 function changed() {
   return editing && JSON.stringify(draft)!==JSON.stringify(displayed(current));
 }
-function cancel() {
-  if (!busy && (!changed() || confirm('Discard unsaved changes?'))) detail();
+function canLeaveRecipe() {
+  return !busy && (!changed() || confirm('Discard unsaved changes?'));
 }
-recipe.oncancel = e => { if (editing) { e.preventDefault(); cancel(); } };
+function cancel() {
+  if (canLeaveRecipe()) detail();
+}
+recipe.onkeydown = e => { if (editing && e.key==='Escape') { e.preventDefault(); cancel(); } };
 window.onbeforeunload = e => { if (changed()) { e.preventDefault(); e.returnValue = true; } };
 function storeDraft(value) {
   const next = new Map(drafts);
   if (value) next.set(current.recipeId,value); else next.delete(current.recipeId);
   localStorage.setItem('thyme.drafts',JSON.stringify([...next]));
   if (value) drafts.set(current.recipeId,value); else drafts.delete(current.recipeId);
-  render();
+  collectionLoaded = false;
 }
 
 async function picker(item,index) {
@@ -514,7 +749,7 @@ async function picker(item,index) {
 // PATCH replaces whole top-level values. Keep unedited metadata within each array.
 function changes(base, data) {
   const patch = {};
-  for (const field of ['title','description','yield','category','ingredients','steps','totalDuration','notes','imageIds']) {
+  for (const field of ['title','submittedBy','description','yield','category','ingredients','steps','totalDuration','notes','imageIds']) {
     const value = data[field];
     if (JSON.stringify(base[field]) === JSON.stringify(value)) continue;
     if (value===undefined || (Array.isArray(value) && !value.length)) {
@@ -528,6 +763,7 @@ function changes(base, data) {
 }
 function validate(data) {
   if (!data.title.trim()) throw Error('Enter a title.');
+  if (data.submittedBy !== undefined && !data.submittedBy.trim()) throw Error('Enter a submitter name.');
   for (const [i,item] of data.ingredients.entries()) {
     if (!item.description.trim()) throw Error('Enter ingredient '+(i+1)+'.');
     if (item.amount && !Object.keys(item.amount).length) delete item.amount;
@@ -562,12 +798,48 @@ async function uploadPhotos(item) {
     images.set(uploaded.imageId,uploaded);
   }
 }
-async function save() {
+async function deleteRecipe(fieldset, deleteButton) {
+  if (busy || !apiKey) return;
+  if (!confirm(`Permanently delete "${current.title}" and its local draft?`)) return;
+
+  const {recipeId} = current;
+  const error = editorError();
+  error.textContent = '';
+  busy = true;
+  fieldset.disabled = true;
+  deleteButton.textContent = 'Deleting…';
+  try {
+    await request('/recipes/'+encodeURIComponent(recipeId), 'DELETE');
+  } catch (err) {
+    showEditorRequestError(error, err);
+    return;
+  } finally {
+    busy = false;
+    fieldset.disabled = false;
+    deleteButton.textContent = 'Delete recipe';
+  }
+
+  const hadFavorite = favorites.delete(recipeId);
+  const hadDraft = drafts.delete(recipeId);
+  let notice = 'Recipe deleted.';
+  try {
+    if (hadFavorite) localStorage.setItem('thyme.favorites',JSON.stringify([...favorites]));
+    if (hadDraft) localStorage.setItem('thyme.drafts',JSON.stringify([...drafts]));
+  } catch {
+    notice += ' Could not update browser storage.';
+  }
+  collectionLoaded = false;
+  invalidateSearchIndex();
+  editing = false;
+  window.location.hash = '';
+  showLocation();
+  message(notice);
+}
+async function save(fieldset) {
   if (busy || !apiKey) return;
   const base = drafts.get(current.recipeId)?.base || current;
   const path = '/recipes/'+encodeURIComponent(current.recipeId);
   const error = editorError();
-  const fieldset = $('#editor fieldset');
   const saveButton = $('#save');
   error.textContent = '';
   try {
@@ -589,7 +861,6 @@ async function save() {
       error.textContent = 'Unexpected response. Reload to verify the save.';
       return;
     }
-    recipes[recipes.indexOf(current)] = updated;
     current = updated;
     let note = 'Recipe saved to Apistry.';
     if (drafts.has(current.recipeId)) {
@@ -599,17 +870,11 @@ async function save() {
         note += ' Could not clear the stored draft.';
       }
     }
-    render();
+    collectionLoaded = false;
+    invalidateSearchIndex();
     detail(note);
   } catch (err) {
-    error.textContent = err.message;
-    if (err.cause==='access') {
-      const retry = document.createElement('button');
-      retry.type = 'button';
-      retry.textContent = 'Change API key';
-      retry.onclick = promptKey;
-      error.append(retry);
-    }
+    showEditorRequestError(error, err);
   } finally {
     busy = false;
     if (editing) {
@@ -620,4 +885,5 @@ async function save() {
 }
 
 filters();
-load();
+window.addEventListener('hashchange', showLocation);
+showLocation();

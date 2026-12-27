@@ -38,6 +38,8 @@ sha256sum --check "apistry-$version.zip.sha256"
 
 The ZIP includes the built application, default configuration, demo API contracts, and locked production dependencies. The separate `apistry-infra` repository retrieves the verified ZIP, uploads it to S3, and deploys it through CloudFormation. Supply environment-specific configuration and credentials at deployment time.
 
+Lambda requires a PostgreSQL or MongoDB connection. Set `DB_CONN` to the connection URI, or set `database.connection` in the file specified by `CONFIG`. SQLite is available in the standard npm package.
+
 ## Docker Desktop
 
 Build the local Docker image:

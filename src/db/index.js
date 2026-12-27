@@ -17,6 +17,7 @@ export async function initDb(dbConnection = {}, logger) {
         // case "awsdocdb": // future support
         //     db = awsdocAdapter;
         //     break;
+        case 'mongodb':
         case 'mongodb+srv':
         case 'mongo':
             adapter = (await import('./mongo/adapter.js')).default;
@@ -31,7 +32,7 @@ export async function initDb(dbConnection = {}, logger) {
         default:
             throw new ConfigurationError(
                 { dbType },
-                { message: `Unsupported database type '${dbType}'. Supported types: sqlite, mongo, mongodb+srv, postgres, postgresql` }
+                { message: `Unsupported database type '${dbType}'. Supported types: sqlite, mongodb, mongodb+srv, postgres, postgresql` }
             );
     }
 

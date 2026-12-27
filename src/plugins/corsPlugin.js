@@ -4,6 +4,7 @@ export async function corsPlugin(app, options = {}) {
     const {
         enabled = true,
         origins = true,
+        methods = ['GET', 'HEAD', 'POST'],
         allowedHeaders = ['Content-Type', 'Authorization'],
         strictPreflight = false
     } = options;
@@ -22,6 +23,7 @@ export async function corsPlugin(app, options = {}) {
     // Register CORS preflight handling for all methods
     await app.register(fastifyCors, {
         origin: origins,
+        methods,
         allowedHeaders,
         strictPreflight
     });

@@ -128,7 +128,8 @@ export function mergeParamsQuery(req, resourceId = undefined, isInclusive = true
 
 function buildParamSchemaHints(req, mergedQuery) {
     const routeSchema = req.routeOptions?.schema;
-    const itemProperties = getResponseSchema(req)?.items?.properties;
+    const responseSchema = getResponseSchema(req);
+    const itemProperties = (responseSchema?.items ?? responseSchema?.properties?.results?.items)?.properties;
     const qsProps = routeSchema?.querystring?.properties ?? {};
     const paramsProps = routeSchema?.params?.properties ?? {};
 

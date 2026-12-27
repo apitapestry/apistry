@@ -11,20 +11,32 @@ paths:
       x-collection: recipes
       summary: List the recipes in the collection
       operationId: getRecipes
+
       parameters:
-        - $ref: '#/components/parameters/RecipeTitleQueryOptional'
-        - $ref: '#/components/parameters/RecipeDescriptionQueryOptional'
-        - $ref: '#/components/parameters/RecipeCategoryQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/LimitQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OffsetQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OrderQueryOptional'
 
       responses:
         '200':
           description: Recipes ordered by title
+          headers:
+            Content-Range:
+              $ref: './global/global.models.yaml#/components/headers/Content-Range'
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Recipe'
+                type: object
+                properties:
+                  contentRange:
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
+                  results:
+                    description: The list of recipes
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Recipe'
+                    minItems: 0
+                    maxItems: 50
 
     post:
       tags: [Recipes]
@@ -148,16 +160,30 @@ paths:
 
       parameters:
         - $ref: '#/components/parameters/AltTextQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/LimitQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OffsetQueryOptional'
+        - $ref: './global/global.models.yaml#/components/parameters/OrderQueryOptional'
 
       responses:
         '200':
           description: Matching image metadata, or an empty array if no images match
+          headers:
+            Content-Range:
+              $ref: './global/global.models.yaml#/components/headers/Content-Range'
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/Image'
+                type: object
+                properties:
+                  contentRange:
+                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
+                  results:
+                    description: The list of images
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Image'
+                    minItems: 0
+                    maxItems: 50
 
     post:
       tags: [Images]
@@ -340,6 +366,7 @@ components:
         - title
         - ingredients
         - steps
+        - submittedBy
       properties:
         recipeId:
           type: string
@@ -366,6 +393,9 @@ components:
           items:
             $ref: '#/components/schemas/RecipeCategory'
           example: [breakfast, brunch]
+          x-query: optional
+          x-query-name-prefix: Recipe
+          x-query-pattern: "^[A-Za-z0-9 .,'’&!:;?()*/-]+$"
         yield:
           description: Finished quantity or servings for the listed amounts. Omit when unknown.
           $ref: '#/components/schemas/Measurement'
@@ -408,6 +438,14 @@ components:
             format: uuid
           minItems: 1
           uniqueItems: true
+        submittedBy:
+          description: Name of the person or organization that submitted this recipe.
+          type: string
+          pattern: '\S'
+          minLength: 1
+          x-query: optional
+          x-query-name-prefix: Recipe
+          x-query-pattern: "^[A-Za-z0-9 .,'’&!:;?()*/-]+$"
 
     RecipeUpdate:
       type: object
@@ -416,6 +454,8 @@ components:
       properties:
         title:
           $ref: '#/components/schemas/Recipe/properties/title'
+        submittedBy:
+          $ref: '#/components/schemas/Recipe/properties/submittedBy'
         description:
           $ref: '#/components/schemas/Recipe/properties/description'
         category:

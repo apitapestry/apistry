@@ -21,7 +21,7 @@ it('patches only supplied recipe fields and preserves the ID', async () => {
     expect(created.statusCode).toBe(201);
     const recipe = created.json();
     const url = `/v1/recipes/${recipe.recipeId}`;
-    const changes = { category: ['desserts'] };
+    const changes = { category: ['desserts'], submittedBy: 'A. Cook' };
     const updated = await server.inject({ method: 'PATCH', url, payload: changes });
     expect(updated.statusCode).toBe(200);
     expect(updated.json()).toEqual({ ...recipe, ...changes });
@@ -29,7 +29,7 @@ it('patches only supplied recipe fields and preserves the ID', async () => {
     expect((await server.inject({ method: 'PUT', url, payload })).statusCode).toBe(404);
 });
 
-it.each([{}, { ingredients: [] }, { category: ['unknown'] }])('rejects invalid recipe patches %j', async payload => {
+it.each([{}, { ingredients: [] }, { category: ['unknown'] }, { submittedBy: '   ' }])('rejects invalid recipe patches %j', async payload => {
     const url = '/v1/recipes/4ab09622-bcad-4013-9182-2b75d9269cf3';
     expect((await server.inject({ method: 'PATCH', url, payload })).statusCode).toBe(400);
 });

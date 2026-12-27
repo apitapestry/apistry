@@ -5,6 +5,7 @@ const harness = useTestServer('docs-site/static/contracts/recipes.v1.yaml', { lo
 const recipe = {
     title: 'Aebleskiver (Pancake Balls)',
     description: 'Round Danish pancakes.',
+    submittedBy: 'Family Kitchen',
     category: ['breakfast', 'desserts'],
     ingredients: [{ description: '1 cup flour' }],
     steps: [{ instruction: 'Mix the batter.' }]
@@ -14,7 +15,7 @@ let server;
 beforeAll(async () => {
     await harness.setup();
     server = harness.getServer();
-    for (const payload of [recipe, { ...recipe, title: 'Pancakes', category: ['breakfast'] }]) {
+    for (const payload of [recipe, { ...recipe, title: 'Pancakes', category: ['breakfast'], submittedBy: 'Guest Cook' }]) {
         const result = await server.inject({ method: 'POST', url: '/v1/recipes', payload });
         expect(result.statusCode).toBe(201);
     }
@@ -27,6 +28,9 @@ it.each([
     [{ description: '*DANISH*', category: 'desserts' }, [recipe.title]],
     [{ title: '*cakes', category: 'desserts' }, []],
     [{ title: '*pancake*', category: 'breakfast' }, [recipe.title, 'Pancakes']],
+    [{ submittedBy: 'Family Kitchen' }, [recipe.title]],
+    [{ submittedBy: '*guest*', category: 'breakfast' }, ['Pancakes']],
+    [{ submittedBy: 'Guest Cook', category: 'desserts' }, []],
     [{ category: 'main' }, []]
 ])('filters recipes by %j', async (query, titles) => {
     const result = await server.inject({ url: '/v1/recipes', query });
