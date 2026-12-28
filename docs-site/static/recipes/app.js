@@ -215,14 +215,52 @@ function recipeCard(r) {
   };
 }
 
-async function fetchRecipePage(query, offset, limit, order, signal) {
+async function fetchRecipeDocuments(query, offset, limit, order, signal) {
   const params = new URLSearchParams({...query, limit:String(limit), offset:String(offset), order});
   const data = await request('/recipes?'+params, 'GET', undefined, signal);
   const range = /^items \d+-\d+\/(\d+)$/.exec(data?.contentRange);
   if (!Array.isArray(data?.results) || (data.results.length && !range)) {
     throw Error('The server did not return a recipe page. Check that Apistry is using the paging contract.');
   }
-  return {rows:data.results.map(recipeCard), total:range ? Number(range[1]) : offset};
+  return {recipes:data.results, total:range ? Number(range[1]) : offset};
+}
+
+async function fetchRecipePage(query, offset, limit, order, signal) {
+  const {recipes,total} = await fetchRecipeDocuments(query, offset, limit, order, signal);
+  return {rows:recipes.map(recipeCard), total};
+}
+
+function recipeImageIds(value) {
+  return [...new Set([
+    ...(value?.imageIds || []),
+    ...(value?.steps || []).flatMap(step => step.imageIds || [])
+  ].filter(id => typeof id === 'string'))];
+}
+
+async function findReferencedImages(excludedRecipeId) {
+  const order = 'recipeId.asc';
+  const {recipes:firstPage,total} = await fetchRecipeDocuments({}, 0, API_PAGE_LIMIT, order);
+  const referenced = new Set();
+  for (const [recipeId, entry] of drafts) {
+    if (recipeId === excludedRecipeId) continue;
+    for (const imageId of recipeImageIds(entry.data)) referenced.add(imageId);
+  }
+  const collect = recipes => {
+    for (const recipe of recipes) {
+      if (recipe.recipeId === excludedRecipeId) continue;
+      for (const imageId of recipeImageIds(recipe)) referenced.add(imageId);
+    }
+  };
+  collect(firstPage);
+
+  for (let offset = API_PAGE_LIMIT; offset < total; offset += API_PAGE_LIMIT * 4) {
+    const batch = [];
+    for (let start = offset; start < Math.min(total, offset + API_PAGE_LIMIT * 4); start += API_PAGE_LIMIT) {
+      batch.push(fetchRecipeDocuments({}, start, API_PAGE_LIMIT, order));
+    }
+    for (const page of await Promise.all(batch)) collect(page.recipes);
+  }
+  return referenced;
 }
 
 function invalidateSearchIndex() {
@@ -800,40 +838,65 @@ async function uploadPhotos(item) {
 }
 async function deleteRecipe(fieldset, deleteButton) {
   if (busy || !apiKey) return;
-  if (!confirm(`Permanently delete "${current.title}" and its local draft?`)) return;
-
   const {recipeId} = current;
+  const imageIds = [...new Set([...recipeImageIds(current), ...recipeImageIds(draft)])];
+  if (!confirm(`Permanently delete "${current.title}", its local draft, and unshared images? Images used by another recipe will remain.`)) return;
+
   const error = editorError();
   error.textContent = '';
   busy = true;
   fieldset.disabled = true;
-  deleteButton.textContent = 'Deleting…';
+  deleteButton.textContent = imageIds.length ? 'Checking images…' : 'Deleting…';
   try {
-    await request('/recipes/'+encodeURIComponent(recipeId), 'DELETE');
-  } catch (err) {
-    showEditorRequestError(error, err);
-    return;
+    let referencedImages;
+    try {
+      referencedImages = imageIds.length ? await findReferencedImages(recipeId) : new Set();
+      deleteButton.textContent = 'Deleting…';
+      await request('/recipes/'+encodeURIComponent(recipeId), 'DELETE');
+    } catch (err) {
+      showEditorRequestError(error, err);
+      return;
+    }
+
+    const hadFavorite = favorites.delete(recipeId);
+    const hadDraft = drafts.delete(recipeId);
+    const retainedImages = [];
+    const imageErrors = [];
+    for (const imageId of imageIds) {
+      if (referencedImages.has(imageId)) {
+        retainedImages.push(imageId);
+        continue;
+      }
+      try {
+        await request('/images/'+encodeURIComponent(imageId), 'DELETE');
+      } catch (err) {
+        if (err.cause === 404) continue;
+        if (err.cause === 409) retainedImages.push(imageId);
+        else imageErrors.push(`${imageId}: ${err.message}`);
+      }
+    }
+    let notice = retainedImages.length || imageErrors.length ? 'Recipe deleted.' : 'Recipe and associated images deleted.';
+    if (retainedImages.length) {
+      notice += ` ${retainedImages.length} image${retainedImages.length===1?' was':'s were'} kept because another recipe uses ${retainedImages.length===1?'it':'them'}.`;
+    }
+    if (imageErrors.length) notice += ` Could not delete associated images: ${imageErrors.join('; ')}.`;
+    try {
+      if (hadFavorite) localStorage.setItem('thyme.favorites',JSON.stringify([...favorites]));
+      if (hadDraft) localStorage.setItem('thyme.drafts',JSON.stringify([...drafts]));
+    } catch {
+      notice += ' Could not update browser storage.';
+    }
+    collectionLoaded = false;
+    invalidateSearchIndex();
+    editing = false;
+    window.location.hash = '';
+    showLocation();
+    message(notice);
   } finally {
     busy = false;
     fieldset.disabled = false;
     deleteButton.textContent = 'Delete recipe';
   }
-
-  const hadFavorite = favorites.delete(recipeId);
-  const hadDraft = drafts.delete(recipeId);
-  let notice = 'Recipe deleted.';
-  try {
-    if (hadFavorite) localStorage.setItem('thyme.favorites',JSON.stringify([...favorites]));
-    if (hadDraft) localStorage.setItem('thyme.drafts',JSON.stringify([...drafts]));
-  } catch {
-    notice += ' Could not update browser storage.';
-  }
-  collectionLoaded = false;
-  invalidateSearchIndex();
-  editing = false;
-  window.location.hash = '';
-  showLocation();
-  message(notice);
 }
 async function save(fieldset) {
   if (busy || !apiKey) return;
