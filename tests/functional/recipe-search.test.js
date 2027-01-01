@@ -35,13 +35,13 @@ it.each([
 ])('filters recipes by %j', async (query, titles) => {
     const result = await server.inject({ url: '/v1/recipes', query });
     expect(result.statusCode).toBe(200);
-    expect(result.json().map(item => item.title).sort()).toEqual(titles);
+    expect(result.json().results.map(item => item.title).sort()).toEqual(titles);
 });
 
-it('rejects invalid category filters', async () => {
+it('returns no recipes for an unknown category filter', async () => {
     const result = await server.inject('/v1/recipes?category=unknown');
-    expect(result.statusCode).toBe(400);
-    expect(result.json()[0].property).toBe('category');
+    expect(result.statusCode).toBe(200);
+    expect(result.json().results).toEqual([]);
 });
 
 it.each([

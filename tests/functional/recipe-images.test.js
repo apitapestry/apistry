@@ -48,7 +48,7 @@ it.each(fixtures)('stores %s and exposes its metadata separately from the origin
     });
 
     const list = await server.inject('/v1/images?altText=*' + filename.toUpperCase());
-    expect(list.json()).toEqual([image]);
+    expect(list.json()).toEqual({ contentRange: 'items 0-0/1', results: [image] });
     const metadata = await server.inject({ url: image.src, headers: { accept: 'application/json' } });
     expect(metadata.json()).toEqual(image);
     const download = await server.inject(image.src);
@@ -106,5 +106,5 @@ it('rejects missing, mislabeled and unsupported files without persisting them', 
     expect((await upload('invalid')).statusCode).toBe(400);
     expect((await upload('invalid', 'image/jpeg', 'not an image')).statusCode).toBe(400);
     expect((await upload('invalid', 'text/plain', 'text')).statusCode).toBe(415);
-    expect((await server.inject('/v1/images?altText=invalid')).json()).toEqual([]);
+    expect((await server.inject('/v1/images?altText=invalid')).json()).toEqual({ results: [] });
 });

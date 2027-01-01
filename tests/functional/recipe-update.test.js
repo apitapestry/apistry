@@ -13,6 +13,7 @@ afterAll(harness.teardown);
 it('patches only supplied recipe fields and preserves the ID', async () => {
     const payload = {
         title: 'Pancakes',
+        submittedBy: 'Family Kitchen',
         category: ['breakfast', 'brunch'],
         ingredients: [{ description: '1 cup flour' }],
         steps: [{ instruction: 'Mix the batter.' }]
