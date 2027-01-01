@@ -36,7 +36,7 @@ paths:
                     items:
                       $ref: '#/components/schemas/Recipe'
                     minItems: 0
-                    maxItems: 50
+                    maxItems: 1000
 
     post:
       tags: [Recipes]
@@ -183,7 +183,7 @@ paths:
                     items:
                       $ref: '#/components/schemas/Image'
                     minItems: 0
-                    maxItems: 50
+                    maxItems: 1000
 
     post:
       tags: [Images]
