@@ -50,7 +50,7 @@ paths:
                     items:
                       $ref: '#/components/schemas/Recipe'
                     minItems: 0
-                    maxItems: 50
+                    maxItems: 1000
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -242,7 +242,7 @@ paths:
                     items:
                       $ref: '#/components/schemas/Image'
                     minItems: 0
-                    maxItems: 50
+                    maxItems: 1000
         '400':
           $ref: '#/components/responses/BadRequest'
         '401':
@@ -440,7 +440,7 @@ components:
       schema:
         type: integer
         minimum: 1
-        maximum: 50
+        maximum: 1000
         default: 20
         x-ignore-merge: true
     OffsetQueryOptional:
