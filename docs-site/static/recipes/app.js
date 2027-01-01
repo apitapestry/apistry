@@ -52,7 +52,7 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;',
 const prose = text => esc(text).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 const categories = {all:'All recipes',main:'Main dishes',breakfast:'Breakfast',sides:'Sides',breads:'Breads',desserts:'Desserts',appetizers:'Appetizers',brunch:'Brunch',drinks:'Drinks',salads:'Salads',sandwiches:'Sandwiches',sauces:'Sauces',seasonings:'Seasonings',snacks:'Snacks','soups-and-stews':'Soups & stews'};
 const label = r => (r.category || []).map(c => esc(categories[c] || c)).join(' · ') || 'Uncategorized';
-const API_PAGE_LIMIT = 50;
+const API_PAGE_LIMIT = 1000;
 let tab = 'all', category = 'all', editing = false, busy = false;
 let current, draft, images = new Map(), timer;
 let currentHash, collectionScroll = 0, collectionLoaded = false, recipeLoad = 0;
@@ -296,10 +296,6 @@ async function collectionPage(offset, size) {
     const first = await fetchRecipePage(query, offset, Math.min(size, API_PAGE_LIMIT), order);
     if (offset && !first.rows.length) {
       return { rows:[], total:(await fetchRecipePage(query, 0, 1, order)).total };
-    }
-    if (size > API_PAGE_LIMIT && first.rows.length === API_PAGE_LIMIT && offset + API_PAGE_LIMIT < first.total) {
-      const second = await fetchRecipePage(query, offset + API_PAGE_LIMIT, size - API_PAGE_LIMIT, order);
-      first.rows.push(...second.rows);
     }
     first.rows = first.rows.map(row => hasDraft(row) ? recipeCard(displayed(row)) : row);
     return first;
@@ -798,6 +794,13 @@ async function uploadPhotos(item) {
     images.set(uploaded.imageId,uploaded);
   }
 }
+function returnToRecipes(notice) {
+  collectionLoaded = false;
+  editing = false;
+  window.location.hash = '';
+  showLocation();
+  message(notice);
+}
 async function deleteRecipe(fieldset, deleteButton) {
   if (busy || !apiKey) return;
   const {recipeId} = current;
@@ -848,11 +851,7 @@ async function deleteRecipe(fieldset, deleteButton) {
     } catch {
       notice += ' Could not update browser storage.';
     }
-    collectionLoaded = false;
-    editing = false;
-    window.location.hash = '';
-    showLocation();
-    message(notice);
+    returnToRecipes(notice);
   } finally {
     busy = false;
     fieldset.disabled = false;
@@ -894,8 +893,7 @@ async function save(fieldset) {
         note += ' Could not clear the stored draft.';
       }
     }
-    collectionLoaded = false;
-    detail(note);
+    returnToRecipes(note);
   } catch (err) {
     showEditorRequestError(error, err);
   } finally {
