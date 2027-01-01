@@ -624,10 +624,26 @@ function editField({target:t}) {
   else if (!t.value.trim() && !t.required && prop!=='description') delete obj[prop];
   else obj[prop] = t.type==='number'?Number(t.value):t.value;
 }
+function editPhotos(button, target) {
+  const {remove,earlier,photoAdd} = button.dataset;
+  const item = target==='cover'?draft:draft.steps[target];
+  const urls = item.imageLinks || [];
+  if (photoAdd!==undefined) {
+    item.imageLinks ||= [];
+    item.imageLinks.push('');
+    editor();
+    $(`[data-path="${photoPath(target)}.${item.imageLinks.length-1}"]`).focus();
+    return;
+  }
+  if (remove!==undefined) urls.splice(+remove,1);
+  if (earlier!==undefined) urls.splice(+earlier-1,0,urls.splice(+earlier,1)[0]);
+  if (!urls.length) delete item.imageLinks;
+  editor();
+}
 function editAction(e) {
   const b = e.target.closest('button');
   if (!b) return;
-  const {add,move,remove,earlier,photoAdd} = b.dataset;
+  const {add,move} = b.dataset;
   if (add) {
     draft[add].push(add==='steps'?{instruction:''}:{description:''});
     editor();
@@ -640,20 +656,7 @@ function editAction(e) {
     editor();
   } else if (b.closest('[data-target]')) {
     const target = b.closest('[data-target]').dataset.target;
-    const item = target==='cover'?draft:draft.steps[target];
-    const urls = item.imageLinks || [];
-    if (photoAdd!==undefined) {
-      item.imageLinks ||= [];
-      item.imageLinks.push('');
-      editor();
-      const path = photoPath(target);
-      $(`[data-path="${path}.${item.imageLinks.length-1}"]`).focus();
-      return;
-    }
-    if (remove!==undefined) urls.splice(+remove,1);
-    if (earlier!==undefined) urls.splice(+earlier-1,0,urls.splice(+earlier,1)[0]);
-    if (!urls.length) delete item.imageLinks;
-    editor();
+    editPhotos(b, target);
   }
 }
 function changed() {
