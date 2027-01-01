@@ -71,8 +71,6 @@ paths:
                 $ref: '#/components/schemas/Recipe'
         '400':
           description: Invalid recipe or malformed JSON
-        '422':
-          description: A recipe or step references an unknown image ID
 
   /recipes/{recipeId}:
     get:
@@ -117,7 +115,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/RecipeUpdate'
+              $ref: '#/components/schemas/Recipe'
 
       responses:
         '200':
@@ -130,14 +128,12 @@ paths:
           description: Invalid recipe or malformed JSON
         '404':
           description: No recipe has this ID
-        '422':
-          description: A recipe or step references an unknown image ID
 
     delete:
       tags: [Recipes]
       x-collection: recipes
       summary: Delete a recipe
-      description: Remove the recipe and its image references. Uploaded images remain available.
+      description: Remove the recipe. Uploaded images remain available.
       operationId: deleteRecipe
       security:
         - apiKey: []
@@ -150,140 +146,6 @@ paths:
           description: Recipe deleted
         '404':
           description: No recipe has this ID
-
-  /images:
-    get:
-      tags: [Images]
-      x-collection: images
-      summary: List image metadata
-      operationId: getImages
-
-      parameters:
-        - $ref: '#/components/parameters/AltTextQueryOptional'
-        - $ref: './global/global.models.yaml#/components/parameters/LimitQueryOptional'
-        - $ref: './global/global.models.yaml#/components/parameters/OffsetQueryOptional'
-        - $ref: './global/global.models.yaml#/components/parameters/OrderQueryOptional'
-
-      responses:
-        '200':
-          description: Matching image metadata, or an empty array if no images match
-          headers:
-            Content-Range:
-              $ref: './global/global.models.yaml#/components/headers/Content-Range'
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  contentRange:
-                    $ref: './global/global.models.yaml#/components/schemas/ContentRange'
-                  results:
-                    description: The list of images
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/Image'
-                    minItems: 0
-                    maxItems: 1000
-
-    post:
-      tags: [Images]
-      x-collection: images
-      summary: Upload an image for a recipe or step
-      description: Upload one file. Add the returned imageId to the imageIds array of a recipe or step.
-      operationId: createImage
-      security:
-        - apiKey: []
-
-      requestBody:
-        required: true
-        content:
-          multipart/form-data:
-            schema:
-              type: object
-              required:
-                - file
-              properties:
-                file:
-                  type: string
-                  format: binary
-                  description: Raw JPEG or PNG file.
-                altText:
-                  type: string
-                  description: Alternative text describing the image.
-            encoding:
-              file:
-                contentType: image/jpeg, image/png
-
-      responses:
-        '201':
-          description: The uploaded image with its assigned imageId and download URL
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Image'
-              example:
-                imageId: 52e764e0-b00b-46c6-8434-dada29f38b8d
-                src: /images/52e764e0-b00b-46c6-8434-dada29f38b8d
-                contentType: image/jpeg
-                altText: A small bowl of beef au jus garnished with fresh herbs
-        '400':
-          description: Missing file or invalid image data
-        '413':
-          description: Upload exceeds the server's size limit
-        '415':
-          description: Expected a multipart upload containing a JPEG or PNG file
-
-  /images/{imageId}:
-    get:
-      tags: [Images]
-      x-collection: images
-      summary: Download the original image or retrieve its metadata
-      description: |
-        Returns the original file by default. Send Accept: application/json
-        to retrieve metadata, including alternative text when available.
-      operationId: getImage
-
-      parameters:
-        - $ref: '#/components/parameters/ImageId'
-
-      responses:
-        '200':
-          description: Original file bytes or JSON metadata as requested
-          content:
-            image/jpeg:
-              schema:
-                type: string
-                format: binary
-            image/png:
-              schema:
-                type: string
-                format: binary
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Image'
-        '404':
-          description: No image has this ID
-        '406':
-          description: The client accepts neither the stored image type nor JSON metadata
-
-    delete:
-      tags: [Images]
-      x-collection: images
-      summary: Delete an unreferenced image
-      operationId: deleteImage
-      security:
-        - apiKey: []
-
-      parameters:
-        - $ref: '#/components/parameters/ImageId'
-
-      responses:
-        '204':
-          description: Image deleted
-        '404':
-          description: No image has this ID
-        '409':
-          description: A recipe or step still references this image
 
 components:
   parameters:
@@ -322,25 +184,6 @@ components:
         format: uuid
         readOnly: true
 
-    AltTextQueryOptional:
-      name: altText
-      in: query
-      description: |
-        Omit to list all images. Plain text matches the entire alt text.
-        Use `*` to match zero or more characters anywhere in the text.
-        Wildcard matches are case-insensitive.
-      schema:
-        type: string
-      example: '*beef*'
-
-    ImageId:
-      name: imageId
-      in: path
-      required: true
-      schema:
-        type: string
-        format: uuid
-
   schemas:
     RecipeCategory:
       type: string
@@ -362,11 +205,14 @@ components:
 
     Recipe:
       type: object
-      required:
-        - title
-        - ingredients
-        - steps
-        - submittedBy
+      x-context:
+        required:
+          post: [title, ingredients, steps, submittedBy]
+          delete: [recipeId]
+          patch: [recipeId]
+        prohibited:
+          post: [recipeId]
+          put: [recipeId]
       properties:
         recipeId:
           type: string
@@ -430,12 +276,13 @@ components:
             $ref: '#/components/schemas/Source'
           type: array
           minItems: 1
-        imageIds:
-          description: Recipe photos in display order.
+        imageLinks:
+          description: URLs of recipe photos in display order.
           type: array
           items:
             type: string
-            format: uuid
+            format: uri-reference
+            minLength: 1
           minItems: 1
           uniqueItems: true
         submittedBy:
@@ -446,36 +293,6 @@ components:
           x-query: optional
           x-query-name-prefix: Recipe
           x-query-pattern: "^[A-Za-z0-9 .,'’&!:;?()*/-]+$"
-
-    RecipeUpdate:
-      type: object
-      minProperties: 1
-      additionalProperties: false
-      properties:
-        title:
-          $ref: '#/components/schemas/Recipe/properties/title'
-        submittedBy:
-          $ref: '#/components/schemas/Recipe/properties/submittedBy'
-        description:
-          $ref: '#/components/schemas/Recipe/properties/description'
-        category:
-          $ref: '#/components/schemas/Recipe/properties/category'
-        yield:
-          $ref: '#/components/schemas/Recipe/properties/yield'
-        ingredients:
-          $ref: '#/components/schemas/Recipe/properties/ingredients'
-        totalDuration:
-          $ref: '#/components/schemas/Recipe/properties/totalDuration'
-        phases:
-          $ref: '#/components/schemas/Recipe/properties/phases'
-        steps:
-          $ref: '#/components/schemas/Recipe/properties/steps'
-        notes:
-          $ref: '#/components/schemas/Recipe/properties/notes'
-        sources:
-          $ref: '#/components/schemas/Recipe/properties/sources'
-        imageIds:
-          $ref: '#/components/schemas/Recipe/properties/imageIds'
 
     Source:
       type: object
@@ -499,31 +316,6 @@ components:
           type: string
         sourcedBy:
           description: Name of the person or organization that provided this source.
-          type: string
-
-    Image:
-      type: object
-      required:
-        - imageId
-        - src
-        - contentType
-      properties:
-        imageId:
-          description: Unique identifier assigned when the image is uploaded.
-          type: string
-          format: uuid
-          x-primary-key: true
-          readOnly: true
-          x-insert: uuid
-        src:
-          description: Download URL for this image.
-          type: string
-          format: uri-reference
-          minLength: 1
-        contentType:
-          type: string
-          enum: [image/jpeg, image/png]
-        altText:
           type: string
 
     Measurement:
@@ -686,21 +478,22 @@ components:
           pattern: '\S'
           minLength: 1
           description: Optional section heading from the recipe.
-        imageIds:
-          description: Photos illustrating this step, in display order. Omit when there are none.
+        imageLinks:
+          description: URLs of photos illustrating this step, in display order. Omit when there are none.
           type: array
-          minItems: 1
-          uniqueItems: true
           items:
             type: string
-            format: uuid
+            format: uri-reference
+            minLength: 1
+          minItems: 1
+          uniqueItems: true
       example:
         instruction: Shred the beef with two forks.
         group: Cook the beef
       x-examples:
         - instruction: Cool the loaf completely before slicing.
-          imageIds:
-            - b28abe61-00ce-43e8-9e92-cfd367b4c202
+          imageLinks:
+            - https://recipes.example.com/images/cooled-loaf.jpg
 
   examples:
     BeefAuJus:
@@ -712,8 +505,8 @@ components:
         description: A warm dipping sauce made by reducing beef base and water.
         sources:
           - href: https://recipes.example.com/pdfs/Beef%20Au%20Jus.pdf
-        imageIds:
-          - 52e764e0-b00b-46c6-8434-dada29f38b8d
+        imageLinks:
+          - https://recipes.example.com/images/beef-au-jus.jpg
         yield: {displayValue: 1/2 cup, value: 0.5, unit: cup}
         ingredients:
           - description: 3/4 tsp beef base

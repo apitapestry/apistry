@@ -54,7 +54,7 @@ const categories = {all:'All recipes',main:'Main dishes',breakfast:'Breakfast',s
 const label = r => (r.category || []).map(c => esc(categories[c] || c)).join(' · ') || 'Uncategorized';
 const API_PAGE_LIMIT = 1000;
 let tab = 'all', category = 'all', editing = false, busy = false;
-let current, draft, images = new Map(), timer;
+let current, draft, timer;
 let currentHash, collectionScroll = 0, collectionLoaded = false, recipeLoad = 0;
 let page = 1, collectionLoad = 0, searchTimer;
 
@@ -95,7 +95,7 @@ async function request(path, method='GET', body, signal) {
   if ([401,403].includes(res.status) && method !== 'GET') {
     throw new Error('Access denied. Check your API key or permissions.', {cause:'access'});
   }
-  if (res.status === 413) throw Error('This photo is too large for Apistry. Try a smaller file.');
+  if (res.status === 413) throw Error('The request is too large.');
   if (!res.ok) {
     const error = await res.json().catch(() => null);
     throw new Error(`Apistry returned ${res.status}. ${error?.message || 'Check your changes and try again.'}`, {cause:res.status});
@@ -103,23 +103,10 @@ async function request(path, method='GET', body, signal) {
   return res.status === 204 ? null : res.json();
 }
 
-const filename = /^[a-z0-9_-]+\.(?:jpe?g|png)$/i;
-request('/images').then(list => {
-  for (const image of list) images.set(image.imageId,image);
-}).catch(() => {});
-
-function photo(id, title='') {
-  if (!id) return '<span class="photo"></span>';
-  if (typeof id !== 'string') return `<span class="photo"><small>Pending upload<br>${esc(id.name)}</small></span>`;
-  const src = API+'/images/'+encodeURIComponent(id);
-  const alt = images.get(id)?.altText;
-  const text = !alt || filename.test(alt) ? title || alt : alt;
-  return `<span class="photo"><img loading="lazy" src="${esc(src)}" alt="${esc(text)}"></span>`;
+function photo(url, title='') {
+  if (!url) return '<span class="photo"></span>';
+  return `<span class="photo"><img loading="lazy" src="${esc(url)}" alt="${esc(title)}"></span>`;
 }
-document.addEventListener('error', e => {
-  const img = e.target;
-  if (img instanceof HTMLImageElement && img.matches('.photo img')) img.remove();
-}, true);
 
 function filters() {
   const names = Object.keys(categories);
@@ -146,7 +133,7 @@ function render(rows, total, offset) {
   resultCount.textContent = rows.length ? `${offset + 1}–${offset + rows.length} of ${total} recipes` : '0 recipes';
   results.innerHTML = rows.map(r => `<article class="card">
     <a class="open" href="#recipe=${encodeURIComponent(r.recipeId)}">
-      ${photo(r.coverImageId,r.title)}
+      ${photo(r.coverImageUrl,r.title)}
       <span class="copy">
         <span class="tag">${hasDraft(r)?'Draft · ':''}${label(r)}</span>
         <h3>${esc(r.title)}</h3>
@@ -212,7 +199,7 @@ pageNumber.onchange = () => load(Math.max(1, Math.min(Number(pageNumber.max), Nu
 function recipeCard(r) {
   return {
     recipeId:r.recipeId, title:r.title, description:r.description, category:r.category, submittedBy:r.submittedBy,
-    coverImageId:r.imageIds?.[0], ingredients:(r.ingredients || []).map(item => item.description), stepCount:r.steps?.length ?? 0
+    coverImageUrl:r.imageLinks?.[0], ingredients:(r.ingredients || []).map(item => item.description), stepCount:r.steps?.length ?? 0
   };
 }
 
@@ -231,39 +218,6 @@ async function fetchRecipePage(query, offset, limit, order, signal) {
   return {rows:recipes.map(recipeCard), total};
 }
 
-function recipeImageIds(value) {
-  return [...new Set([
-    ...(value?.imageIds || []),
-    ...(value?.steps || []).flatMap(step => step.imageIds || [])
-  ].filter(id => typeof id === 'string'))];
-}
-
-async function findReferencedImages(excludedRecipeId) {
-  const order = 'recipeId.asc';
-  const {recipes:firstPage,total} = await fetchRecipeDocuments({}, 0, API_PAGE_LIMIT, order);
-  const referenced = new Set();
-  for (const [recipeId, entry] of drafts) {
-    if (recipeId === excludedRecipeId) continue;
-    for (const imageId of recipeImageIds(entry.data)) referenced.add(imageId);
-  }
-  const collect = recipes => {
-    for (const recipe of recipes) {
-      if (recipe.recipeId === excludedRecipeId) continue;
-      for (const imageId of recipeImageIds(recipe)) referenced.add(imageId);
-    }
-  };
-  collect(firstPage);
-
-  for (let offset = API_PAGE_LIMIT; offset < total; offset += API_PAGE_LIMIT * 4) {
-    const batch = [];
-    for (let start = offset; start < Math.min(total, offset + API_PAGE_LIMIT * 4); start += API_PAGE_LIMIT) {
-      batch.push(fetchRecipeDocuments({}, start, API_PAGE_LIMIT, order));
-    }
-    for (const page of await Promise.all(batch)) collect(page.recipes);
-  }
-  return referenced;
-}
-
 async function favoriteCards(ids) {
   const cards = [];
   for (let start = 0; start < ids.length; start += 8) {
@@ -278,6 +232,17 @@ async function favoriteCards(ids) {
     cards.push(...batch.filter(Boolean));
   }
   return cards;
+}
+
+function localCollectionPage(cards, {search, searchBy, submitter, sort, selectedCategory}, offset, size) {
+  const pattern = new RegExp(search.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*+/g, '.*'), 'i');
+  const rows = cards.map(row => hasDraft(row) ? recipeCard(displayed(row)) : row).filter(row => {
+    if (selectedCategory!=='all' && !row.category?.includes(selectedCategory)) return false;
+    if (submitter && row.submittedBy!==submitter) return false;
+    return !search || (searchBy==='title' ? pattern.test(row.title) : row.ingredients.some(item => pattern.test(item)));
+  });
+  rows.sort((a,b) => a.title.localeCompare(b.title)*(sort==='desc'?-1:1) || a.recipeId.localeCompare(b.recipeId));
+  return {rows:rows.slice(offset,offset+size), total:rows.length};
 }
 
 async function collectionPage(offset, size) {
@@ -303,14 +268,7 @@ async function collectionPage(offset, size) {
 
   const cards = tab==='drafts' ? [...drafts.values()].map(entry => recipeCard(entry.data))
     : await favoriteCards([...favorites]);
-  const pattern = new RegExp(search.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*+/g, '.*'), 'i');
-  const rows = cards.map(row => hasDraft(row) ? recipeCard(displayed(row)) : row).filter(row => {
-    if (selectedCategory!=='all' && !row.category?.includes(selectedCategory)) return false;
-    if (submitter && row.submittedBy!==submitter) return false;
-    return !search || (searchBy==='title' ? pattern.test(row.title) : row.ingredients.some(item => pattern.test(item)));
-  });
-  rows.sort((a,b) => a.title.localeCompare(b.title)*(sort==='desc'?-1:1) || a.recipeId.localeCompare(b.recipeId));
-  return {rows:rows.slice(offset,offset+size), total:rows.length};
+  return localCollectionPage(cards, {search, searchBy, submitter, sort, selectedCategory}, offset, size);
 }
 
 async function load(requestedPage=page, scroll=false) {
@@ -416,22 +374,34 @@ function group(items,i) {
   return items[i].group && items[i].group!==items[i-1]?.group ? `<h4>${esc(items[i].group)}</h4>` : '';
 }
 function thumbs(item) {
-  return (item.imageIds||[]).map((id,i)=>`<button aria-label="View photo ${i+1}" data-photo="${i}">${photo(id)}</button>`).join('');
+  return (item.imageLinks||[]).map((url,i)=>`<button aria-label="View photo ${i+1}" data-photo="${i}">${photo(url)}</button>`).join('');
 }
-function detail(notice='') {
-  editing = false;
-  const r = displayed(current);
-  const local = hasDraft(r);
-  document.title = r.title+' · The Family Table';
-  recipe.innerHTML = `<div class="actions row">
+function recipeIngredients(r) {
+  return r.ingredients.map((item,i)=>`${group(r.ingredients,i)}
+        <label class="check"><input type="checkbox"><span>${prose(item.description)}
+        ${item.alternatives?`<br><small>Or ${esc(item.alternatives.join(', '))}</small>`:''}</span></label>`).join('');
+}
+function recipeSteps(r) {
+  return r.steps.map((step,i)=>`${group(r.steps,i)}
+        <div class="step"><span class="num">${i+1}</span><div>${step.phaseName?`<strong>${esc(step.phaseName)}</strong><br>`:''}${prose(step.instruction)}
+        ${step.imageLinks?`<div class="thumbs row" data-step="${i}">${thumbs(step)}</div>`:''}</div></div>`).join('');
+}
+function recipeSources(sources) {
+  return sources?'<h3>Sources</h3>'+sources.map(s=> {
+    const name = esc(s.label||s.href);
+    return /^https?:\/\//i.test(s.href)?`<p><a target="_blank" rel="noopener noreferrer" href="${esc(s.href)}">${name}</a></p>`:name;
+  }).join(''):'';
+}
+function recipeDetailMarkup(r, local, notice) {
+  return `<div class="actions row">
     ${backToRecipes}
     <button type="button" class="outline" id="printRecipe">Print recipe</button>
     ${local?'<button id="discard">Discard draft</button>':''}
     ${apiKey ? `<button class="primary end" id="edit">${icon('edit')}${local?'Edit draft':'Edit recipe'}</button>` : ''}</div>
     ${notice?`<div class="notice" role="status">${esc(notice)}</div>`:''}
     <div class="hero pad">
-      <div><div id="cover">${photo(r.imageIds?.[0],r.title)}</div>
-      ${r.imageIds?.length>1?`<div class="thumbs row">${thumbs(r)}</div>`:''}</div>
+      <div><div id="cover">${photo(r.imageLinks?.[0],r.title)}</div>
+      ${r.imageLinks?.length>1?`<div class="thumbs row">${thumbs(r)}</div>`:''}</div>
       <div><span class="tag">${local?'Local draft · ':''}${label(r)}</span>
       <h1 id="title" tabindex="-1">${esc(r.title)}</h1>
       ${r.description?`<p>${prose(r.description)}</p>`:''}
@@ -440,21 +410,24 @@ function detail(notice='') {
       ${(r.phases||[]).map(p=>`<div><strong>${esc(p.name)}</strong> · ${esc(p.description)}</div>`).join('')}</div>
     </div>
     <div class="pad columns">
-      <section><h3>Ingredients</h3>${r.ingredients.map((item,i)=>`${group(r.ingredients,i)}
-        <label class="check"><input type="checkbox"><span>${prose(item.description)}
-        ${item.alternatives?`<br><small>Or ${esc(item.alternatives.join(', '))}</small>`:''}</span></label>`).join('')}</section>
-      <section><h3>Instructions</h3>${r.steps.map((step,i)=>`${group(r.steps,i)}
-        <div class="step"><span class="num">${i+1}</span><div>${step.phaseName?`<strong>${esc(step.phaseName)}</strong><br>`:''}${prose(step.instruction)}
-        ${step.imageIds?`<div class="thumbs row" data-step="${i}">${thumbs(step)}</div>`:''}</div></div>`).join('')}
+      <section><h3>Ingredients</h3>${recipeIngredients(r)}</section>
+      <section><h3>Instructions</h3>${recipeSteps(r)}
         ${r.notes?'<h3>Notes</h3>'+r.notes.map(n=>`<p>${prose(n)}</p>`).join(''):''}
-        ${r.sources?'<h3>Sources</h3>'+r.sources.map(s=> {
-          const name = esc(s.label||s.href);
-          return /^https?:\/\//i.test(s.href)?`<p><a target="_blank" rel="noopener noreferrer" href="${esc(s.href)}">${name}</a></p>`:name;
-        }).join(''):''}
+        ${recipeSources(r.sources)}
       </section>
     </div>
     ${r.submittedBy?`<footer class="pad recipe-credit"><small>Submitted by: ${esc(r.submittedBy)}</small></footer>`:''}`;
+}
+function detail(notice='') {
+  editing = false;
+  const r = displayed(current);
+  const local = hasDraft(r);
+  document.title = r.title+' · The Family Table';
+  recipe.innerHTML = recipeDetailMarkup(r, local, notice);
   window.scrollTo(0, 0);
+  bindDetailActions(r, local);
+}
+function bindDetailActions(r, local) {
   $('#printRecipe').onclick = () => window.print();
   if (apiKey) $('#edit').onclick = () => {
     draft = structuredClone(r);
@@ -470,9 +443,9 @@ function detail(notice='') {
   };
   recipe.querySelectorAll('[data-photo]').forEach(btn => btn.onclick = () => {
     const i = btn.parentElement.dataset.step;
-    const id = (i===undefined?r:r.steps[i]).imageIds[btn.dataset.photo];
-    if (i===undefined) $('#cover').innerHTML = photo(id,r.title);
-    else showPopup('Step '+(+i+1),photo(id,r.title));
+    const url = (i===undefined?r:r.steps[i]).imageLinks[btn.dataset.photo];
+    if (i===undefined) $('#cover').innerHTML = photo(url,r.title);
+    else showPopup('Step '+(+i+1),photo(url,r.title));
   });
 }
 function showPopup(title, content) {
@@ -546,14 +519,18 @@ function measurement(path, m) {
     ${field('Unit',path+'.unit',m?.unit)}
   </div>`;
 }
+function photoPath(target) {
+  return target==='cover'?'imageLinks':`steps.${target}.imageLinks`;
+}
 function photos(item, target) {
-  const ids = item.imageIds||[];
-  return `<div data-target="${target}" class="row flex thumbs">
-    ${ids.map((id,i)=>`<div class="editorPhoto">${photo(id)}
+  const urls = item.imageLinks || [];
+  const path = photoPath(target);
+  return `<div data-target="${target}" class="photo-editor">
+    ${urls.map((url,i)=>`<div class="photo-url-row"><div class="photo-url-preview">${photo(url)}</div>
+      ${field('Image URL',`${path}.${i}`,url,'url',true)}
       <div class="row">${i?action('up','Move photo earlier',`data-earlier="${i}"`):'<small>First</small>'}
-      ${action('edit','Replace photo',`data-pick="${i}"`)}
       ${action('close','Remove photo',`data-remove="${i}"`)}</div></div>`).join('')}
-    <button type="button" class="outline" data-pick="add">${icon('photo')}Add photo</button></div>`;
+    <button type="button" class="outline" data-photo-add>${icon('plus')}Add image URL</button></div>`;
 }
 function entries(name) {
   const steps = name==='steps';
@@ -575,9 +552,8 @@ function entries(name) {
       </details>${steps?photos(item,i):''}</div>`;
   }).join('')+`<button class="outline add" data-add="${name}" type="button">${icon('plus')}Add ${noun}</button>`;
 }
-function editor() {
-  const scroll = window.scrollY;
-  recipe.innerHTML = `<form id="editor"><fieldset>
+function editorMarkup() {
+  return `<form id="editor"><fieldset>
     <div class="actions row">
       <button type="button" id="cancel">Cancel</button>
       <button type="button" class="outline danger" id="deleteRecipe">Delete recipe</button>
@@ -589,7 +565,7 @@ function editor() {
     ${field('Title','title',draft.title,'text',true)}
     ${field('Submitted by','submittedBy',draft.submittedBy,'text',Boolean(current.submittedBy))}
     ${field('Description','description',draft.description,'textarea')}
-    <h3>Photos</h3><small>The first photo is the cover. Removing a photo leaves it in the library.</small>
+    <h3>Photos</h3><small>Use fully qualified image URLs. The first photo is the cover.</small>
     ${photos(draft,'cover')}
     <h3>Categories</h3><div class="row flex">${Object.keys(categories).slice(1).map(c=>`<label><input type="checkbox" data-category="${c}" ${draft.category?.includes(c)?'checked':''}>${esc(categories[c])}</label>`).join('')}</div>
     <h3>Yield</h3>${measurement('yield',draft.yield)}
@@ -598,7 +574,14 @@ function editor() {
     ${entries('ingredients')}<h3>Instructions</h3>${entries('steps')}
     ${field('Notes (one per line)','notes',draft.notes?.join('\n'),'textarea')}
     </div></fieldset></form>`;
+}
+function editor() {
+  const scroll = window.scrollY;
+  recipe.innerHTML = editorMarkup();
   window.scrollTo(0, scroll);
+  bindEditorActions();
+}
+function bindEditorActions() {
   const form = $('#editor');
   const fieldset = form.querySelector('fieldset');
   const deleteButton = $('#deleteRecipe');
@@ -641,10 +624,26 @@ function editField({target:t}) {
   else if (!t.value.trim() && !t.required && prop!=='description') delete obj[prop];
   else obj[prop] = t.type==='number'?Number(t.value):t.value;
 }
+function editPhotos(button, target) {
+  const {remove,earlier,photoAdd} = button.dataset;
+  const item = target==='cover'?draft:draft.steps[target];
+  const urls = item.imageLinks || [];
+  if (photoAdd!==undefined) {
+    item.imageLinks ||= [];
+    item.imageLinks.push('');
+    editor();
+    $(`[data-path="${photoPath(target)}.${item.imageLinks.length-1}"]`).focus();
+    return;
+  }
+  if (remove!==undefined) urls.splice(+remove,1);
+  if (earlier!==undefined) urls.splice(+earlier-1,0,urls.splice(+earlier,1)[0]);
+  if (!urls.length) delete item.imageLinks;
+  editor();
+}
 function editAction(e) {
   const b = e.target.closest('button');
   if (!b) return;
-  const {add,move,remove,earlier,pick} = b.dataset;
+  const {add,move} = b.dataset;
   if (add) {
     draft[add].push(add==='steps'?{instruction:''}:{description:''});
     editor();
@@ -657,13 +656,7 @@ function editAction(e) {
     editor();
   } else if (b.closest('[data-target]')) {
     const target = b.closest('[data-target]').dataset.target;
-    const item = target==='cover'?draft:draft.steps[target];
-    const ids = item.imageIds || [];
-    if (pick!==undefined) return picker(item,pick);
-    if (remove!==undefined) ids.splice(+remove,1);
-    if (earlier!==undefined) ids.splice(+earlier-1,0,ids.splice(+earlier,1)[0]);
-    if (!ids.length) delete item.imageIds;
-    editor();
+    editPhotos(b, target);
   }
 }
 function changed() {
@@ -685,72 +678,15 @@ function storeDraft(value) {
   collectionLoaded = false;
 }
 
-async function picker(item,index) {
-  showPopup(index==='add'?'Add photo':'Replace photo',`
-    <form id="upload">
-      <label class="field">JPEG or PNG<input type="file" accept="image/jpeg,image/png" required></label>
-      <label class="field">Alternative text<input id="alt" placeholder="Describe the photo"></label>
-      <div class="row"><button class="primary">Use file</button><small>Uploaded when you save changes</small></div>
-    </form>
-    <p class="error" id="pickerError" role="alert"></p>
-    <h3>Photo library</h3>
-    <label class="field"><input type="search" id="findPhoto" placeholder="Search photos" aria-label="Search photos"></label>
-    <div class="library">Loading…</div>`);
-  const library = $('.library'), error = $('#pickerError');
-  const photoSearch = $('#findPhoto');
-  function select(id) {
-    const ids = item.imageIds ||= [];
-    if (ids.some((v,i)=>v===id && i!==Number(index))) {
-      error.textContent = 'This photo is already attached here.';
-      return;
-    }
-    if (index==='add') ids.push(id); else ids[index] = id;
-    popup.close();
-    editor();
-  }
-  $('#upload').onsubmit = e => {
-    e.preventDefault();
-    const file = $('#upload input').files[0];
-    if (!['image/jpeg','image/png'].includes(file.type)) {
-      error.textContent = 'Choose a JPEG or PNG file.';
-      return;
-    }
-    const alt = $('#alt').value.trim();
-    const reader = new FileReader();
-    reader.onerror = () => error.textContent='Unable to read this file.';
-    reader.onload = () => {
-      if (library.isConnected && popup.open) select({data:reader.result, name:file.name, alt});
-    };
-    reader.readAsDataURL(file);
-  };
-  try {
-    const list = await request('/images');
-    if (!library.isConnected) return;
-    images = new Map(list.map(img=>[img.imageId,img]));
-    function filterImages() {
-      const term = photoSearch.value.toLowerCase();
-      library.innerHTML = list.filter(img=>(img.altText||img.imageId).toLowerCase().includes(term)).map(img=>
-        `<button data-image="${esc(img.imageId)}">${photo(img.imageId)}<span>${esc(img.altText||'Photo')}</span></button>`
-      ).join('') || 'No photos found.';
-    }
-    filterImages();
-    photoSearch.oninput = filterImages;
-    library.onclick = e => {
-      const b = e.target.closest('button');
-      if (b) select(b.dataset.image);
-    };
-  } catch (err) { library.textContent = err.message; }
-}
-
 // PATCH replaces whole top-level values. Keep unedited metadata within each array.
 function changes(base, data) {
   const patch = {};
-  for (const field of ['title','submittedBy','description','yield','category','ingredients','steps','totalDuration','notes','imageIds']) {
+  for (const field of ['title','submittedBy','description','yield','category','ingredients','steps','totalDuration','notes','imageLinks']) {
     const value = data[field];
     if (JSON.stringify(base[field]) === JSON.stringify(value)) continue;
     if (value===undefined || (Array.isArray(value) && !value.length)) {
       if (base[field]===undefined) continue;
-      const name = {category:'category',imageIds:'recipe photo',notes:'note'}[field];
+      const name = {category:'category',imageLinks:'recipe photo',notes:'note'}[field];
       throw Error(`The API requires at least one ${name}. Replace the last one instead of clearing it.`);
     }
     patch[field] = value;
@@ -768,6 +704,15 @@ function validate(data) {
   for (const [i,s] of data.steps.entries()) {
     if (!s.instruction.trim()) throw Error('Enter step '+(i+1)+'.');
   }
+  for (const [name,item] of [['Recipe',data],...data.steps.map((step,i)=>[`Step ${i+1}`,step])]) {
+    for (const [i,url] of (item.imageLinks||[]).entries()) {
+      let parsed;
+      try { parsed = new URL(url); } catch { throw Error(`${name} image ${i+1} must be a fully qualified URL.`); }
+      if (!['http:','https:'].includes(parsed.protocol)) {
+        throw Error(`${name} image ${i+1} must use HTTP or HTTPS.`);
+      }
+    }
+  }
   if (data.yield && !Object.keys(data.yield).length && !current.yield) delete data.yield;
   checkAmount(data.yield,'Yield');
   const time = data.totalDuration;
@@ -780,20 +725,6 @@ function checkAmount(m,name) {
   if (m.maximum!==undefined && (!m.value || m.maximum<m.value)) throw Error(name+' needs a value no greater than the maximum.');
 }
 
-async function uploadPhotos(item) {
-  for (const [i,id] of (item.imageIds||[]).entries()) {
-    if (typeof id==='string') continue;
-    if (!/^data:image\/(png|jpeg);base64,/.test(id.data)) throw Error('Choose a JPEG or PNG file.');
-    const body = new FormData();
-    body.append('file',await (await fetch(id.data)).blob(),id.name);
-    if (id.alt) body.append('altText',id.alt);
-    const uploaded = await request('/images','POST',body);
-    if (!uploaded.imageId) throw Error('No image ID returned. Check the photo library.');
-    // Replace immediately so retries after partial success reuse the uploaded file.
-    item.imageIds[i] = uploaded.imageId;
-    images.set(uploaded.imageId,uploaded);
-  }
-}
 function returnToRecipes(notice) {
   collectionLoaded = false;
   editing = false;
@@ -804,19 +735,15 @@ function returnToRecipes(notice) {
 async function deleteRecipe(fieldset, deleteButton) {
   if (busy || !apiKey) return;
   const {recipeId} = current;
-  const imageIds = [...new Set([...recipeImageIds(current), ...recipeImageIds(draft)])];
-  if (!confirm(`Permanently delete "${current.title}", its local draft, and unshared images? Images used by another recipe will remain.`)) return;
+  if (!confirm(`Permanently delete "${current.title}" and its local draft?`)) return;
 
   const error = editorError();
   error.textContent = '';
   busy = true;
   fieldset.disabled = true;
-  deleteButton.textContent = imageIds.length ? 'Checking images…' : 'Deleting…';
+  deleteButton.textContent = 'Deleting…';
   try {
-    let referencedImages;
     try {
-      referencedImages = imageIds.length ? await findReferencedImages(recipeId) : new Set();
-      deleteButton.textContent = 'Deleting…';
       await request('/recipes/'+encodeURIComponent(recipeId), 'DELETE');
     } catch (err) {
       showEditorRequestError(error, err);
@@ -825,26 +752,7 @@ async function deleteRecipe(fieldset, deleteButton) {
 
     const hadFavorite = favorites.delete(recipeId);
     const hadDraft = drafts.delete(recipeId);
-    const retainedImages = [];
-    const imageErrors = [];
-    for (const imageId of imageIds) {
-      if (referencedImages.has(imageId)) {
-        retainedImages.push(imageId);
-        continue;
-      }
-      try {
-        await request('/images/'+encodeURIComponent(imageId), 'DELETE');
-      } catch (err) {
-        if (err.cause === 404) continue;
-        if (err.cause === 409) retainedImages.push(imageId);
-        else imageErrors.push(`${imageId}: ${err.message}`);
-      }
-    }
-    let notice = retainedImages.length || imageErrors.length ? 'Recipe deleted.' : 'Recipe and associated images deleted.';
-    if (retainedImages.length) {
-      notice += ` ${retainedImages.length} image${retainedImages.length===1?' was':'s were'} kept because another recipe uses ${retainedImages.length===1?'it':'them'}.`;
-    }
-    if (imageErrors.length) notice += ` Could not delete associated images: ${imageErrors.join('; ')}.`;
+    let notice = 'Recipe deleted.';
     try {
       if (hadFavorite) localStorage.setItem('thyme.favorites',JSON.stringify([...favorites]));
       if (hadDraft) localStorage.setItem('thyme.drafts',JSON.stringify([...drafts]));
@@ -878,7 +786,6 @@ async function save(fieldset) {
     const latest = await request(path);
     const conflicts = fields.filter(f=>JSON.stringify(latest[f])!==JSON.stringify(base[f]));
     if (conflicts.length && !confirm('Someone changed '+conflicts.join(', ')+' since you started. Overwrite those fields?')) return;
-    for (const item of [draft,...draft.steps]) await uploadPhotos(item);
     const updated = await request(path,'PATCH',changes(base,draft));
     if (updated.recipeId!==current.recipeId) {
       error.textContent = 'Unexpected response. Reload to verify the save.';
