@@ -65,7 +65,7 @@ function getLambdaConfig() {
         serviceDesc: mergedConfig.server?.serviceDescription ?? 'OpenAPI contracts -> running services without writing code!',
         webDir: getLocalSitePath(mergedConfig.localSite),
         defaultOrchestrationActionsPath: path.join(__dirname, 'orchestration/actions'),
-        cors: getCorsConfig(mergedConfig.cors ?? mergedConfig.security?.cors),
+        cors: getLambdaCorsConfig(mergedConfig.cors ?? mergedConfig.security?.cors),
         security,
         raw: {
             ...mergedConfig,
@@ -80,6 +80,30 @@ function getLambdaConfig() {
             }
         }
     };
+}
+
+function getLambdaCorsConfig(configCors) {
+    const cors = getCorsConfig(configCors) ?? {};
+    if (cors.enabled === false) return cors;
+
+    for (const [key, name] of Object.entries({
+        origins: 'CORS_ORIGINS',
+        methods: 'CORS_METHODS',
+        allowedHeaders: 'CORS_ALLOWED_HEADERS'
+    })) {
+        const value = process.env[name];
+        if (value === undefined) continue;
+
+        const entries = value.split(',').map(entry => entry.trim());
+        if (entries.includes('')) {
+            throw new ConfigurationError(
+                { envVar: name },
+                { message: `${name} must be a comma-separated list without empty entries.` }
+            );
+        }
+        cors[key] = entries;
+    }
+    return cors;
 }
 
 function getLambdaDatabaseConnection(configConnection) {

@@ -51,5 +51,47 @@ describe("mergeParamsQuery(includeSchema)", () => {
         expect(merged.query).toEqual({ id: "3" });
         expect(merged.schema).toEqual({ id: { schemaType: "string", schemaFormat: undefined } });
     });
+
+    test("recognizes string queries against array response properties without an enum", () => {
+        const req = makeReq({
+            query: { category: "breakfast", title: "Pancakes" },
+            schema: {
+                querystring: {
+                    properties: {
+                        category: { type: "string" },
+                        title: { type: "string" }
+                    }
+                },
+                response: {
+                    200: {
+                        content: {
+                            "application/json": {
+                                schema: {
+                                    type: "object",
+                                    properties: {
+                                        results: {
+                                            type: "array",
+                                            items: {
+                                                type: "object",
+                                                properties: {
+                                                    category: { type: "array", items: { type: "string" } },
+                                                    title: { type: "string" }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        expect(mergeParamsQuery(req, undefined, true, { includeSchema: true }).schema).toEqual({
+            category: { schemaType: "string", schemaFormat: undefined, arrayMember: true },
+            title: { schemaType: "string", schemaFormat: undefined }
+        });
+    });
 });
 

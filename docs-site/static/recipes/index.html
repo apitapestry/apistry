@@ -33,7 +33,13 @@
 <div id="collection" aria-labelledby="collectionTitle">
   <div class="heading">
     <h1 id="collectionTitle" tabindex="-1">Family Recipes</h1>
-    <label class="search"><i data-icon="search"></i><input id="search" type="search" aria-label="Search recipes" placeholder="Search recipes or ingredients…"></label>
+    <div class="search-controls">
+      <label class="search"><i data-icon="search"></i><input id="search" type="search" aria-label="Search recipes" placeholder="Search..."></label>
+      <fieldset class="search-mode" aria-label="Search by">
+        <label><input type="radio" name="searchBy" value="title" checked><span>Title</span></label>
+        <label><input type="radio" name="searchBy" value="ingredients.description"><span>Ingredients</span></label>
+      </fieldset>
+    </div>
   </div>
   <div id="filters" class="row"></div>
   <div class="toolbar row">
@@ -48,7 +54,6 @@
     <label class="sort"><i data-icon="sort"></i>
       <select id="sort" aria-label="Sort recipes">
         <option value="asc">Name A–Z</option><option value="desc">Name Z–A</option>
-        <option value="ingredients">Fewest ingredients</option><option value="steps">Fewest steps</option>
       </select><i data-icon="down"></i>
     </label>
     <div class="toggle row">

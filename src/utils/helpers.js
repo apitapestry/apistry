@@ -153,8 +153,8 @@ function buildParamSchemaHints(req, mergedQuery) {
             schemaType: def.type,
             schemaFormat: def.format
         };
-        // A scalar enum query can select a single member of an array on the returned record.
-        if (def.type === 'string' && def.enum && itemProperties?.[key]?.type === 'array') {
+        // A scalar query can select a single member of an array on the returned record.
+        if (def.type === 'string' && itemProperties?.[key]?.type === 'array') {
             schema[key].arrayMember = true;
         }
     }

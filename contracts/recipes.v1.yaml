@@ -584,6 +584,9 @@ components:
           type: string
           pattern: '\S'
           minLength: 1
+          x-query: optional
+          x-query-name-prefix: Recipe
+          x-query-pattern: "^[A-Za-z0-9 .,'’&!:;?()*/-]+$"
         isScalable:
           description: Scale only when this flag is true or omitted and amount.value is present.
             Otherwise display the original ingredient line unchanged.

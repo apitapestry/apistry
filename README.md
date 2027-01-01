@@ -40,6 +40,16 @@ The ZIP includes the built application, default configuration, demo API contract
 
 Lambda requires a PostgreSQL or MongoDB connection. Set `DB_CONN` to the connection URI, or set `database.connection` in the file specified by `CONFIG`. SQLite is available in the standard npm package.
 
+For the hosted recipe UI, set these optional Lambda environment variables to allow browser requests from the site.
+
+```dotenv
+CORS_ORIGINS=https://www.apistry.net
+CORS_METHODS=GET,HEAD,POST,PATCH,DELETE
+CORS_ALLOWED_HEADERS=Content-Type,Authorization,apiKey
+```
+
+Each variable replaces only its corresponding CORS list at Lambda startup. Unset variables keep the file settings or built-in defaults. Use exact origins without trailing slashes and uppercase HTTP methods. Separate entries with commas. Surrounding whitespace is trimmed and empty entries cause startup to fail. If the configuration file disables CORS, these variables leave it disabled.
+
 ## Docker Desktop
 
 Build the local Docker image:
