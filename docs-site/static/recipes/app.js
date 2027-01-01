@@ -426,7 +426,7 @@ function detail(notice='') {
   editing = false;
   const r = displayed(current);
   const local = hasDraft(r);
-  document.title = r.title+' · Thyme';
+  document.title = r.title+' · The Family Table';
   recipe.innerHTML = `<div class="actions row">
     ${backToRecipes}
     <button type="button" class="outline" id="printRecipe">Print recipe</button>

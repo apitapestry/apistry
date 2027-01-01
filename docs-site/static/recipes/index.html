@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Thyme · Family Recipes</title>
-  <link rel="stylesheet" href="style.css">
-  <script defer src="app.js"></script>
+  <title>The Family Table</title>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script defer src="app.js?v=2"></script>
 </head>
 <body>
 <header>
@@ -14,7 +14,7 @@
       <svg viewBox="0 0 44 48" width="40" height="44" fill="currentColor" aria-hidden="true">
         <path d="M7 45Q12 28 32 9" stroke="currentColor" fill="none" stroke-width="2.5"/>
         <path d="M26 16Q24 5 41 1Q40 15 26 16M19 23Q9 19 16 5Q25 12 19 23M12 34Q0 31 4 16Q15 21 12 34M19 25Q27 14 41 20Q32 31 19 25M11 36Q22 26 32 33Q24 42 11 36"/>
-      </svg>Thyme
+      </svg>The Family Table
     </a>
     <nav aria-label="Collection">
       <button data-tab="all" aria-pressed="true"><i data-icon="book"></i>Recipes</button>
@@ -32,7 +32,7 @@
 <main class="wrap">
 <div id="collection" aria-labelledby="collectionTitle">
   <div class="heading">
-    <h1 id="collectionTitle" tabindex="-1">Family Recipes</h1>
+    <h1 id="collectionTitle" tabindex="-1">Recipes</h1>
     <div class="search-controls">
       <label class="search"><i data-icon="search"></i><input id="search" type="search" aria-label="Search recipes" placeholder="Search..."></label>
       <fieldset class="search-mode" aria-label="Search by">
@@ -71,6 +71,18 @@
 </div>
 <section id="recipe" aria-label="Recipe details" hidden></section>
 </main>
+<footer class="site-footer">
+  <div class="wrap site-footer-content">
+    <div>
+      <span class="site-footer-brand">The Family Table</span>
+      <p>Family recipes, thoughtfully connected.</p>
+    </div>
+    <div class="site-footer-credit">
+      <span>API powered by <a href="/">Apistry</a></span>
+      <span>Not contract first - 100% Contract Driven</span>
+    </div>
+  </div>
+</footer>
 <dialog id="popup" aria-labelledby="popupTitle"></dialog>
 <div id="toast" role="status" hidden></div>
 </body>
