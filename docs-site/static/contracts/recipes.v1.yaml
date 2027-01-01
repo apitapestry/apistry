@@ -25,6 +25,7 @@ paths:
         - $ref: '#/components/parameters/RecipeTitleQueryOptional'
         - $ref: '#/components/parameters/RecipeDescriptionQueryOptional'
         - $ref: '#/components/parameters/RecipeCategoryQueryOptional'
+        - $ref: '#/components/parameters/RecipeIngredientsDescriptionQueryOptional'
         - $ref: '#/components/parameters/RecipeSubmittedByQueryOptional'
       responses:
         '200':
@@ -461,6 +462,14 @@ components:
         pattern: ^[A-Za-z0-9_]+\.(asc|desc)$
         x-ignore-merge: true
       example: price.asc
+    RecipeIngredientsDescriptionQueryOptional:
+      name: ingredients.description
+      in: query
+      required: false
+      schema:
+        type: string
+        pattern: ^[A-Za-z0-9 .,'’&!:;?()*/-]+$
+      description: Full ingredient line, including package sizes, alternatives and preparation.
     RecipeSubmittedByQueryOptional:
       name: submittedBy
       in: query

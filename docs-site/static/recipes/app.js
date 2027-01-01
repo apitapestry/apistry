@@ -56,7 +56,7 @@ const API_PAGE_LIMIT = 50;
 let tab = 'all', category = 'all', editing = false, busy = false;
 let current, draft, images = new Map(), timer;
 let currentHash, collectionScroll = 0, collectionLoaded = false, recipeLoad = 0;
-let page = 1, collectionLoad = 0, searchTimer, searchIndex;
+let page = 1, collectionLoad = 0, searchTimer;
 
 function read(name, fallback) {
   try { return JSON.parse(localStorage.getItem('thyme.'+name)) ?? fallback; }
@@ -202,6 +202,7 @@ searchInput.oninput = () => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => load(1), 250);
 };
+document.querySelectorAll('input[name="searchBy"]').forEach(input => input.onchange = () => load(1));
 submitterSelect.onchange = () => load(1);
 pageSize.onchange = () => load(1, true);
 previousPage.onclick = () => load(page - 1, true);
@@ -263,37 +264,6 @@ async function findReferencedImages(excludedRecipeId) {
   return referenced;
 }
 
-function invalidateSearchIndex() {
-  searchIndex?.controller.abort();
-  searchIndex = undefined;
-}
-
-function getSearchIndex(query) {
-  const key = JSON.stringify(query);
-  if (searchIndex?.key === key) return searchIndex.promise;
-  invalidateSearchIndex();
-  const controller = new AbortController();
-  const cache = {key, controller, loaded:false, promise:scanRecipePages(query, controller.signal)};
-  searchIndex = cache;
-  cache.promise.then(() => { cache.loaded = true; }, () => {
-    if (searchIndex === cache) searchIndex = undefined;
-  });
-  return cache.promise;
-}
-
-async function scanRecipePages(query, signal) {
-  const order = 'recipeId.asc';
-  const {rows,total} = await fetchRecipePage(query, 0, API_PAGE_LIMIT, order, signal);
-  for (let offset = API_PAGE_LIMIT; offset < total; offset += API_PAGE_LIMIT * 4) {
-    const batch = [];
-    for (let start = offset; start < Math.min(total, offset + API_PAGE_LIMIT * 4); start += API_PAGE_LIMIT) {
-      batch.push(fetchRecipePage(query, start, API_PAGE_LIMIT, order, signal));
-    }
-    for (const result of await Promise.all(batch)) rows.push(...result.rows);
-  }
-  return rows;
-}
-
 async function favoriteCards(ids) {
   const cards = [];
   for (let start = 0; start < ids.length; start += 8) {
@@ -311,17 +281,17 @@ async function favoriteCards(ids) {
 }
 
 async function collectionPage(offset, size) {
-  const search = searchInput.value.toLowerCase().trim();
+  const search = searchInput.value.trim();
+  const searchBy = document.querySelector('input[name="searchBy"]:checked').value;
   const submitter = submitterSelect.value.trim();
   const sort = sortSelect.value;
   const selectedCategory = category;
-  const arraySort = sort==='ingredients' || sort==='steps';
   const query = {};
   if (selectedCategory !== 'all') query.category = selectedCategory;
   if (submitter) query.submittedBy = 'eq.'+submitter;
 
-  if (tab==='all' && !search && !arraySort) {
-    if (searchIndex && !searchIndex.loaded) invalidateSearchIndex();
+  if (tab==='all') {
+    if (search) query[searchBy] = `*${search}*`;
     const order = `title.${sort}`;
     const first = await fetchRecipePage(query, offset, Math.min(size, API_PAGE_LIMIT), order);
     if (offset && !first.rows.length) {
@@ -335,22 +305,15 @@ async function collectionPage(offset, size) {
     return first;
   }
 
-  // The API cannot search ingredient text or order by array length. Only those collection views need the index.
-  if (tab!=='all' && searchIndex && !searchIndex.loaded) invalidateSearchIndex();
   const cards = tab==='drafts' ? [...drafts.values()].map(entry => recipeCard(entry.data))
-    : tab==='favorites' ? await favoriteCards([...favorites]) : await getSearchIndex(query);
-  const terms = search.split(/\s+/);
+    : await favoriteCards([...favorites]);
+  const pattern = new RegExp(search.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*+/g, '.*'), 'i');
   const rows = cards.map(row => hasDraft(row) ? recipeCard(displayed(row)) : row).filter(row => {
     if (selectedCategory!=='all' && !row.category?.includes(selectedCategory)) return false;
     if (submitter && row.submittedBy!==submitter) return false;
-    const words = [row.title,row.description,label(row),...row.ingredients].join(' ').toLowerCase();
-    return terms.every(term => words.includes(term));
+    return !search || (searchBy==='title' ? pattern.test(row.title) : row.ingredients.some(item => pattern.test(item)));
   });
-  rows.sort((a,b) => {
-    const lengthOrder = sort==='ingredients' ? a.ingredients.length-b.ingredients.length
-      : sort==='steps' ? a.stepCount-b.stepCount : 0;
-    return lengthOrder || a.title.localeCompare(b.title)*(sort==='desc'?-1:1) || a.recipeId.localeCompare(b.recipeId);
-  });
+  rows.sort((a,b) => a.title.localeCompare(b.title)*(sort==='desc'?-1:1) || a.recipeId.localeCompare(b.recipeId));
   return {rows:rows.slice(offset,offset+size), total:rows.length};
 }
 
@@ -525,7 +488,6 @@ function showPopup(title, content) {
 popup.onclose = () => { if (!popup.open) popup.replaceChildren(); };
 refreshButton.onclick = () => {
   if (recipe.hidden) {
-    invalidateSearchIndex();
     load();
   }
   else if (canLeaveRecipe()) loadRecipe(recipeIdFromHash());
@@ -887,7 +849,6 @@ async function deleteRecipe(fieldset, deleteButton) {
       notice += ' Could not update browser storage.';
     }
     collectionLoaded = false;
-    invalidateSearchIndex();
     editing = false;
     window.location.hash = '';
     showLocation();
@@ -934,7 +895,6 @@ async function save(fieldset) {
       }
     }
     collectionLoaded = false;
-    invalidateSearchIndex();
     detail(note);
   } catch (err) {
     showEditorRequestError(error, err);
